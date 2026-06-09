@@ -1,0 +1,2012 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ひきざんマスター</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700&display=swap');
+        
+        html { font-size: 18px; }
+        body { font-family: 'M PLUS Rounded 1c', sans-serif; background-color: #f0f9ff; }
+        .container { max-width: 1500px; }
+        .problem-container { background-color: white; border-radius: 1.5rem; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); }
+        .answer-input { width: 4.5rem; height: 4.5rem; font-size: 2.4rem; text-align: center; border: 4px solid #60a5fa; border-radius: 1rem; cursor: default; }
+        .answer-input:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.3); }
+        .feedback-message { font-size: 1.5rem; font-weight: bold; text-align: center; margin-top: 1rem; height: 2.5rem; transition: all 0.3s; position: relative; z-index: 10; }
+        .feedback-correct { color: #22c55e; }
+        .feedback-incorrect { color: #ef4444; }
+        .course-btn { 
+          position: relative;
+          padding: 1rem 1.5rem; border-radius: 1rem; font-weight: bold; font-size: 1.25rem; margin: 0.5rem; transition: all 0.3s; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); }
+        .course-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15); }
+        .action-btn { padding: 0.75rem 1.5rem; border-radius: 1rem; font-weight: bold; font-size: 1.1rem; transition: all 0.2s; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); }
+        .action-btn:active { transform: scale(0.95); }
+        .action-btn:disabled { background-color: #9ca3af; cursor: not-allowed; opacity: 0.7; }
+        .level-btn {position: relative; padding: 0.75rem 1.25rem; border-radius: 1rem; font-weight: bold; font-size: 1rem; margin: 0.5rem; transition: all 0.2s; }
+        .level-btn.active { background-color: #3b82f6; color: white; }
+        .king-btn { background: linear-gradient(45deg, #fcd34d, #fbbf24, #f59e0b); color: #78350f; font-weight: bold; }
+        .progress-container { width: 100%; height: 1.25rem; background-color: #e5e7eb; border-radius: 0.75rem; margin: 0.75rem 0; overflow: hidden; }
+        .progress-bar { height: 100%; background-color: #3b82f6; border-radius: 0.75rem; transition: width 0.3s ease; }
+        .progress-bar.review-mode { background-color: #f59e0b; }
+        .timer-bar { background-color: #f59e0b; }
+        #scaling-container { width: 1500px; transform-origin: top center; transition: transform 0.2s ease-out; margin: 0 auto; }
+        .visual-container-wrapper { display: flex; justify-content: center; align-items: center; min-height: 180px; margin-bottom: 1.5rem; }
+        .visual-container { display: flex; flex-direction: column; align-items: flex-start; position: relative; }
+        .visual-blocks { display: flex; flex-wrap: nowrap; justify-content: flex-start; }
+        .visual-block { width: 52px; height: 52px; display: inline-flex; align-items: center; justify-content: center; border-radius: 0.5rem; font-weight: bold; transition: all 0.3s; font-size: 1.25rem; margin: 0.1rem; }
+        .crossed { opacity: 0.3 !important; transform: scale(0.9); background-color: #e5e7eb !important; color: #9ca3af !important; border-color: #e5e7eb !important; }
+        .remaining { animation: highlight 0.5s; opacity: 1 !important; background-color: #bbf7d0 !important; border: 2.4px solid #22c55e; color: #15803d !important; }
+        .remaining.red { background-color: #fdba74 !important; border: 2.4px solid #f97316; color: #9a3412 !important; }
+        .remaining.blue { background-color: #7dd3fc !important; border: 2.4px solid #0ea5e9; color: #0c4a6e !important; }
+        @keyframes highlight { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+        .difference-label { position: absolute; bottom: -2.5rem; font-weight: bold; color: #1d4ed8; font-size: 1.5rem; white-space: nowrap; }
+        .ten-case { display: flex; border: 2.4px solid #9ca3af; border-radius: 0.6rem; padding: 0.3rem; }
+        .ten-case-cell { width: 52px; height: 52px; border: 1.2px solid #d1d5db; margin: 0.15rem; border-radius: 0.3rem; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #9ca3af;}
+        .ten-case-cell.divider { border-right-width: 3.6px; }
+        .ten-box { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.15rem; width: calc(52px * 5 + 0.15rem * 4 + 0.6rem * 2); height: calc(52px * 2 + 0.15rem * 1 + 0.6rem * 2); margin: 0; border: 2.4px solid #3b82f6; border-radius: 0.6rem; padding: 0.6rem; background-color: #eff6ff; position: relative; }
+        .ten-box-cell { width: 52px; height: 52px; border: 1.2px dashed #93c5fd; border-radius: 0.3rem; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #1e40af; transition: transform 1s ease-in-out; font-size: 1.5rem; }
+        .ten-box-filled { background-color: #dbeafe; }
+        .ten-box-crossed { background-color: #fee2e2 !important; color: #b91c1c !important; text-decoration: line-through; opacity: 0.5; }
+        .ones-block { width: 52px !important; height: 52px !important; background-color: #bfdbfe !important; border: 2.4px solid #60a5fa !important; border-radius: 0.3rem !important; }
+        .color-btn { padding: 0.9rem 1.8rem; font-size: 1.5rem; border-radius: 0.6rem; border: 2.4px solid transparent; }
+        .color-btn.active { border-color: #2563eb; box-shadow: 0 0 0 3.6px rgba(59, 130, 246, 0.3); }
+        .champion-btn { background: linear-gradient(45deg, #fde047, #fbbF24, #f59e0b); color: #78350f; font-weight: bold; padding: 1.2rem 1.8rem; font-size: 1.8rem; border-radius: 1.2rem; box-shadow: 0 4.8px 7.2px rgba(0, 0, 0, 0.15); transition: transform 0.2s ease-in-out; }
+        .champion-btn:hover { transform: scale(1.05); }
+        .num-btn { font-weight: bold; border-radius: 0.7rem; background-color: white; border: 2px solid #9ca3af; box-shadow: 0 2.8px 4.2px rgba(0,0,0,0.05); transition: all 0.1s ease-in-out; display: flex; align-items: center; justify-content: center; white-space: nowrap; padding: 0; }
+        .num-btn:active { transform: scale(0.95); box-shadow: 0 2px 3px rgba(0,0,0,0.05); background-color: #f9fafb; }
+        .number-key { width: 3.25rem; height: 3.25rem; font-size: 2.1rem; background-color: #dcfce7; border-color: #86efac; color: #166534; }
+        .action-key { width: 4.8rem; height: 3.25rem; font-size: 1.3rem; }
+        .delete-btn { background-color: #facc15; border-color: #f59e0b; color: white; }
+        .enter-btn { background-color: #3b82f6; border-color: #2563eb; color: white; }
+        .ten-case-number-row { display: flex; flex-direction: row; justify-content: flex-start; width: 100%; padding: 0; box-sizing: border-box; margin-left: -0.5rem; }
+        .ten-case-number { width: 52px; margin: 0 0.15rem; text-align: center; flex-shrink: 0; color: #4b5563; }
+        #feedbackIconContainer svg { width: 250px; height: 250px; filter: drop-shadow(0 5px 10px rgba(0,0,0,0.3)); animation: fadeInScaleOut 1.5s ease-in-out forwards; }
+        @keyframes fadeInScaleOut { 0% { opacity: 0; transform: scale(0.5); } 20% { opacity: 1; transform: scale(1.1); } 80% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0.7); } }
+        
+        .mode-5 .visual-container-wrapper { min-height: 36px; margin-bottom: 1rem; }
+        .mode-5 .visual-block { width: 40px; height: 40px; }
+        .mode-5 .difference-label { font-size: 1.2rem; bottom: -1.8rem; }
+        .mode-5 .color-btn { padding: 0.675rem 1.35rem; font-size: 1.5rem; }
+        .mode-5 #comparisonAnswerInput { width: 3.375rem; height: 3.375rem; font-size: 2.4rem; }
+       .completed-mark {
+        position: absolute;
+        top: -15px;
+        right: -10px;
+        font-size: 2.5rem;
+        color: #ef4444;  
+        text-shadow: 
+            2px 2px 0px #fff, 
+            -1px -1px 0 #fff, 
+            1px -1px 0 #fff, 
+            -1px 1px 0 #fff, 
+            1px 1px 0 #fff;  
+        animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        pointer-events: none;  
+        z-index: 20;
+    }
+    @keyframes popIn {
+        0% { transform: scale(0); }
+        100% { transform: scale(1); }
+    }
+    .help-btn-wrapper { 
+        position: absolute; 
+        top: 40px; 
+        right: 40px; 
+        z-index: 100;  
+    }
+
+     
+    .progress-table-container { 
+        display: grid; 
+        grid-template-columns: repeat(3, 1fr);  
+        gap: 1.5rem; 
+        justify-content: center; align-items: start;
+        padding: 0 1rem;
+    }
+    .progress-section { 
+        background: white; border-radius: 1rem; 
+        box-shadow: 0 4px 6px rgba(0,0,0,0.05); border: 1px solid #e5e7eb;
+        overflow: hidden; 
+        width: 100%; 
+    }
+    .progress-section-header { 
+        padding: 0.5rem 0.5rem; 
+        font-weight: 800; font-size: 1.1rem; 
+        color: white; display: flex; justify-content: center; align-items: center; 
+        white-space: nowrap;
+    }
+    .progress-table { 
+        width: 100%; border-collapse: collapse; background-color: white; 
+    }
+    .progress-td { 
+        border-bottom: 1px solid #f3f4f6; border-right: 1px solid #f3f4f6;
+        padding: 0; text-align: center; vertical-align: middle; 
+        height: 2.8rem; font-size: 1.2rem; position: relative;
+    }
+    .progress-td:last-child { border-right: none; }
+    
+    .progress-row-header { 
+        text-align: left; font-weight: 700; color: #374151; 
+        padding-left: 0.5rem; 
+        width: auto; 
+        background-color: #fff;
+        font-size: 0.85rem; 
+        white-space: nowrap; 
+    }
+    
+    .clickable-cell { cursor: pointer; transition: all 0.2s; }
+    .clickable-cell:hover { background-color: #eff6ff; }
+    .clickable-cell:active { background-color: #dbeafe; transform: scale(0.98); }
+    .cell-hint { 
+        font-size: 0.8rem; color: #3b82f6; font-weight: bold; 
+        border: 2px solid #bfdbfe; border-radius: 999px; padding: 2px 6px; background: white;
+    }
+    .clickable-cell:hover .cell-hint { background-color: #3b82f6; color: white; border-color: #3b82f6; }
+    .mark-flower { font-size: 1.8rem; display: inline-block; animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); filter: drop-shadow(0 2px 2px rgba(0,0,0,0.1)); }
+    
+     
+    .theme-mode-1 .progress-section-header { background-color: #3b82f6; }  
+    .theme-mode-2 .progress-section-header { background-color: #22c55e; }  
+    .theme-mode-3 .progress-section-header { background-color: #a855f7; }  
+    .theme-mode-4 .progress-section-header { background-color: #f97316; }  
+    .theme-mode-5 .progress-section-header { background-color: #ef4444; }  
+    .theme-mode-7 .progress-section-header { background-color: #ec4899; }  
+    .theme-mode-6 .progress-section-header { 
+        background: linear-gradient(45deg, #f59e0b, #d97706); 
+        color: #fffbeb; 
+        text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+    }  
+
+    /* ===== COIN SYSTEM STYLES ===== */
+    #coinCounter {
+        position: fixed; top: 12px; right: 16px; z-index: 200;
+        background: linear-gradient(135deg, #fbbf24, #f59e0b);
+        border: 3px solid #d97706;
+        border-radius: 999px;
+        padding: 6px 16px 6px 10px;
+        display: flex; align-items: center; gap: 6px;
+        box-shadow: 0 4px 12px rgba(251,191,36,0.5), inset 0 1px 0 rgba(255,255,255,0.4);
+        font-family: 'M PLUS Rounded 1c', sans-serif;
+        font-weight: 800; font-size: 1.2rem; color: #78350f;
+        cursor: pointer;
+        transition: transform 0.15s;
+        user-select: none;
+    }
+    #coinCounter:hover { transform: scale(1.05); }
+    #coinCounter:active { transform: scale(0.97); }
+    #coinCounter .coin-icon { font-size: 1.4rem; animation: coinSpin 3s linear infinite; }
+    @keyframes coinSpin {
+        0%,100% { transform: rotateY(0deg); }
+        45% { transform: rotateY(0deg); }
+        50% { transform: rotateY(90deg); }
+        55% { transform: rotateY(0deg); }
+    }
+
+    /* 飛ぶコインアニメ */
+    .coin-fly {
+        position: fixed; z-index: 9999;
+        font-size: 1.5rem; font-weight: 900;
+        color: #f59e0b;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        pointer-events: none;
+        animation: coinFly 1.2s ease-out forwards;
+        font-family: 'M PLUS Rounded 1c', sans-serif;
+    }
+    @keyframes coinFly {
+        0%   { opacity: 1; transform: translateY(0) scale(1); }
+        60%  { opacity: 1; transform: translateY(-80px) scale(1.2); }
+        100% { opacity: 0; transform: translateY(-130px) scale(0.8); }
+    }
+    .coin-fly.bonus {
+        font-size: 2rem; color: #ef4444;
+        animation: coinFlyBig 1.4s ease-out forwards;
+    }
+    @keyframes coinFlyBig {
+        0%   { opacity: 1; transform: translateY(0) scale(1) rotate(-5deg); }
+        50%  { opacity: 1; transform: translateY(-100px) scale(1.4) rotate(5deg); }
+        100% { opacity: 0; transform: translateY(-160px) scale(0.9) rotate(0deg); }
+    }
+
+    /* コインカウンター揺れ */
+    .coin-bump { animation: coinBump 0.3s ease; }
+    @keyframes coinBump {
+        0%,100% { transform: scale(1); }
+        50% { transform: scale(1.25); }
+    }
+
+    /* ガチャボタン */
+    #gachaBtn {
+        background: linear-gradient(135deg, #7c3aed, #a855f7, #ec4899);
+        background-size: 200% 200%;
+        animation: gachaBtnAnim 3s ease infinite;
+        color: white; font-weight: 800; font-size: 1.4rem;
+        padding: 1rem 2rem; border-radius: 1.2rem;
+        box-shadow: 0 6px 20px rgba(168,85,247,0.5);
+        border: none; cursor: pointer;
+        transition: transform 0.2s, box-shadow 0.2s;
+        position: relative; overflow: hidden;
+    }
+    #gachaBtn::before {
+        content: ''; position: absolute; inset: 0;
+        background: linear-gradient(135deg, transparent 30%, rgba(255,255,255,0.2) 50%, transparent 70%);
+        transform: translateX(-100%);
+        animation: gachaShine 2.5s ease infinite;
+    }
+    @keyframes gachaBtnAnim {
+        0%,100% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+    }
+    @keyframes gachaShine {
+        0% { transform: translateX(-100%); }
+        60%,100% { transform: translateX(200%); }
+    }
+    #gachaBtn:hover { transform: translateY(-3px) scale(1.03); box-shadow: 0 10px 28px rgba(168,85,247,0.6); }
+    #gachaBtn:active { transform: scale(0.97); }
+    #gachaBtn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; animation: none; }
+    #gachaBtn:disabled::before { display: none; }
+
+    /* ガチャモーダル */
+    #gachaModal {
+        position: fixed; inset: 0; z-index: 500;
+        background: rgba(15,10,30,0.92);
+        display: flex; align-items: center; justify-content: center;
+        backdrop-filter: blur(6px);
+    }
+    #gachaModal.hidden { display: none; }
+    .gacha-box {
+        background: linear-gradient(160deg, #1e1b4b, #312e81, #4c1d95);
+        border: 3px solid #a78bfa;
+        border-radius: 2rem;
+        padding: 2.5rem 3rem;
+        text-align: center;
+        box-shadow: 0 0 60px rgba(167,139,250,0.4), inset 0 1px 0 rgba(255,255,255,0.1);
+        max-width: 480px; width: 90%;
+        position: relative; overflow: hidden;
+    }
+    .gacha-box::before {
+        content: '';
+        position: absolute; inset: 0;
+        background: radial-gradient(ellipse at 50% 0%, rgba(167,139,250,0.15) 0%, transparent 70%);
+        pointer-events: none;
+    }
+    .gacha-title { font-size: 2rem; font-weight: 900; color: #e9d5ff; margin-bottom: 1.5rem; letter-spacing: 0.05em; }
+    .gacha-cost { font-size: 1rem; color: #c4b5fd; margin-bottom: 1.5rem; }
+
+    /* スロット表示 */
+    .gacha-slot {
+        width: 180px; height: 180px; margin: 0 auto 1.5rem;
+        border-radius: 1.5rem;
+        background: linear-gradient(135deg, #0f0a1e, #1e1b4b);
+        border: 4px solid #7c3aed;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 6rem;
+        box-shadow: 0 0 30px rgba(124,58,237,0.6), inset 0 0 20px rgba(0,0,0,0.5);
+        position: relative; overflow: hidden;
+    }
+    .gacha-slot.spinning { animation: slotSpin 0.12s linear infinite; }
+    @keyframes slotSpin {
+        0% { transform: translateY(0); opacity: 1; }
+        49% { transform: translateY(-10px); opacity: 0.3; }
+        50% { transform: translateY(10px); opacity: 0.3; }
+        100% { transform: translateY(0); opacity: 1; }
+    }
+    .gacha-slot.reveal {
+        animation: slotReveal 0.6s cubic-bezier(0.175,0.885,0.32,1.275) forwards;
+        border-color: #fbbf24;
+        box-shadow: 0 0 50px rgba(251,191,36,0.8), inset 0 0 20px rgba(0,0,0,0.3);
+    }
+    @keyframes slotReveal {
+        0% { transform: scale(0.5) rotate(-10deg); opacity: 0; }
+        70% { transform: scale(1.15) rotate(3deg); }
+        100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .gacha-result-label { font-size: 1.3rem; color: #e9d5ff; font-weight: 700; margin-bottom: 0.5rem; min-height: 2rem; }
+    .gacha-result-name { font-size: 1.1rem; color: #c4b5fd; min-height: 1.5rem; }
+
+    /* ガチャレア度表示 */
+    .rarity-normal { color: #94a3b8; }
+    .rarity-rare { color: #60a5fa; text-shadow: 0 0 8px rgba(96,165,250,0.6); }
+    .rarity-super { color: #fbbf24; text-shadow: 0 0 12px rgba(251,191,36,0.8); }
+    .rarity-ultra { color: #f472b6; text-shadow: 0 0 16px rgba(244,114,182,0.9); animation: ultraGlow 1s ease infinite alternate; }
+    @keyframes ultraGlow {
+        from { text-shadow: 0 0 16px rgba(244,114,182,0.9); }
+        to   { text-shadow: 0 0 30px rgba(244,114,182,1), 0 0 60px rgba(244,114,182,0.5); }
+    }
+
+    /* コレクション画面 */
+    #collectionModal {
+        position: fixed; inset: 0; z-index: 500;
+        background: rgba(0,0,0,0.85);
+        display: flex; align-items: center; justify-content: center;
+        backdrop-filter: blur(4px);
+    }
+    #collectionModal.hidden { display: none; }
+    .collection-box {
+        background: linear-gradient(160deg, #fff7ed, #fffbeb);
+        border: 3px solid #fbbf24;
+        border-radius: 1.5rem;
+        padding: 1.5rem;
+        max-width: 700px; width: 94%;
+        max-height: 85vh; overflow-y: auto;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    }
+    .collection-item {
+        display: inline-flex; flex-direction: column;
+        align-items: center; justify-content: center;
+        width: 90px; height: 90px;
+        background: white; border-radius: 1rem;
+        border: 2px solid #e5e7eb;
+        margin: 0.3rem; font-size: 2.2rem;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        position: relative; transition: transform 0.2s;
+        cursor: default;
+    }
+    .collection-item:hover { transform: scale(1.08); }
+    .collection-item .item-name { font-size: 0.55rem; color: #6b7280; margin-top: 2px; text-align: center; line-height: 1.2; max-width: 80px; }
+    .collection-item.locked { filter: grayscale(1); opacity: 0.3; }
+    .collection-item .rarity-badge {
+        position: absolute; top: -6px; right: -6px;
+        font-size: 0.6rem; padding: 1px 5px;
+        border-radius: 999px; font-weight: 700;
+    }
+    .badge-normal { background: #e5e7eb; color: #6b7280; }
+    .badge-rare { background: #dbeafe; color: #1d4ed8; }
+    .badge-super { background: #fef3c7; color: #92400e; }
+    .badge-ultra { background: linear-gradient(135deg, #fce7f3, #fdf2f8); color: #be185d; }
+
+    /* スタッツバー */
+    .stats-row {
+        display: flex; gap: 1rem; justify-content: center;
+        flex-wrap: wrap; margin: 0.5rem 0;
+    }
+    .stat-chip {
+        background: rgba(255,255,255,0.15);
+        border: 1px solid rgba(255,255,255,0.25);
+        border-radius: 999px; padding: 4px 12px;
+        font-size: 0.85rem; color: #e9d5ff; font-weight: 600;
+    }
+
+    /* 連続正解バナー */
+    .streak-banner {
+        position: fixed; top: 60px; left: 50%; transform: translateX(-50%);
+        z-index: 300; pointer-events: none;
+        background: linear-gradient(135deg, #f59e0b, #ef4444);
+        color: white; font-weight: 900; font-size: 1.6rem;
+        padding: 0.6rem 2rem; border-radius: 999px;
+        box-shadow: 0 6px 20px rgba(239,68,68,0.5);
+        white-space: nowrap;
+        animation: streakBanner 2s ease-out forwards;
+    }
+    @keyframes streakBanner {
+        0%  { opacity:0; transform: translateX(-50%) scale(0.7) translateY(-10px); }
+        20% { opacity:1; transform: translateX(-50%) scale(1.05) translateY(0); }
+        70% { opacity:1; transform: translateX(-50%) scale(1) translateY(0); }
+        100%{ opacity:0; transform: translateX(-50%) scale(0.9) translateY(-8px); }
+    }
+
+    /* 星パーティクル */
+    .particle {
+        position: fixed; pointer-events: none; z-index: 9998;
+        font-size: 1.2rem;
+        animation: particleFly 1.5s ease-out forwards;
+    }
+    @keyframes particleFly {
+        0%   { opacity: 1; transform: translate(0,0) scale(1) rotate(0deg); }
+        100% { opacity: 0; transform: var(--fly-to) scale(0.3) rotate(var(--rot)); }
+    }
+    </style>
+</head>
+<body>
+    <!-- コインカウンター（常時表示） -->
+    <div id="coinCounter" title="コレクションをみる">
+        <span class="coin-icon">🪙</span>
+        <span id="coinCount">0</span>
+    </div>
+
+    <!-- ガチャモーダル -->
+    <div id="gachaModal" class="hidden">
+        <div class="gacha-box">
+            <div class="gacha-title">✨ ガチャ ✨</div>
+            <div class="gacha-cost" id="gachaCostLabel">🪙 100まい で 1かい まわせる！</div>
+            <div class="gacha-slot" id="gachaSlot">🎰</div>
+            <div class="gacha-result-label" id="gachaResultLabel"></div>
+            <div class="gacha-result-name" id="gachaResultName"></div>
+            <div style="margin-top:1.5rem; display:flex; gap:1rem; justify-content:center; flex-wrap:wrap;">
+                <button id="doGachaBtn" class="action-btn" style="background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#78350f;font-size:1.2rem;padding:0.8rem 2rem;">
+                    🎰 まわす！（🪙100）
+                </button>
+                <button id="closeGachaBtn" class="action-btn bg-gray-600 text-white" style="font-size:1rem;">
+                    とじる
+                </button>
+            </div>
+            <div id="gachaNewBadge" class="hidden" style="margin-top:1rem;color:#fbbf24;font-size:1.1rem;font-weight:800;animation:coinBump 0.4s ease;">
+                🌟 はじめてゲット！
+            </div>
+        </div>
+    </div>
+
+    <!-- コレクションモーダル -->
+    <div id="collectionModal" class="hidden">
+        <div class="collection-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+                <h2 style="font-size:1.5rem;font-weight:800;color:#92400e;">🎒 コレクション</h2>
+                <button id="closeCollectionBtn" class="action-btn bg-gray-500 text-white" style="font-size:0.9rem;padding:0.4rem 1rem;">とじる</button>
+            </div>
+            <div style="display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:1rem;align-items:center;">
+                <span style="font-size:1rem;color:#78350f;font-weight:700;">🪙 もっているコイン: <span id="collCoinCount">0</span></span>
+                <span style="font-size:1rem;color:#6b7280;">（そうけい: <span id="collTotalCoins">0</span>まい）</span>
+            </div>
+            <div id="collectionGrid" style="text-align:center;"></div>
+        </div>
+    </div>
+
+    <div id="feedbackOverlay" class="fixed inset-0 bg-black bg-opacity-25 flex justify-center items-center pointer-events-none hidden z-50">
+        <div id="feedbackIconContainer"></div>
+    </div>
+    <div id="scaling-container">
+        <div class="container mx-auto px-4 py-2">
+            
+          <div id="helpScreen" class="hidden w-full p-4 bg-white rounded-2xl shadow-lg max-w-4xl mx-auto mb-8 text-left">
+                <div class="text-center mb-6">
+                    <h2 class="text-3xl font-bold text-blue-600 mb-4">🏆 ひきざんマスター ヘルプ 🏆</h2>
+                    <button id="closeHelpBtn" class="action-btn bg-gray-500 text-white hover:bg-gray-600">とじる</button>
+                </div>
+                
+                <h3 class="text-2xl font-bold mt-4 mb-2 border-b-2 border-blue-200 text-gray-800">✨ アプリの使い方</h3>
+                <ul class="list-disc ml-6 space-y-2 text-lg text-gray-700">
+                    <li><strong>コースの選択:</strong> 「コース選択画面」から、挑戦したいモードとレベルを選びましょう。</li>
+                    <li><strong>問題の解答:</strong> 画面下の数字ボタンで答えを入力します。キーボード入力もできます。</li>
+                    <li><strong>答えの判定:</strong> <strong>✔️（けってい）</strong>ボタンを押して判定します。（正解の数字なら、押さなくても自動で「せいかい！」になります。）間違えたら<strong>🔙（けす）</strong>ボタンで修正できます。</li>
+                    <li><strong>【タイマー】</strong> 一部のレベルでは制限時間があります。素早く正確に答えましょう！</li>
+                </ul>
+
+                <h3 class="text-2xl font-bold mt-6 mb-2 border-b-2 border-pink-200 text-gray-800">📊 がんばり表（学習の記録）</h3>
+                <ul class="list-disc ml-6 space-y-2 text-lg text-gray-700">
+                    <li>トップ画面の<strong>「🏆 がんばり表」</strong>ボタンを押すと、これまでの成績一覧が見られます。</li>
+                    <li>合格したレベルには<strong>「💮」</strong>がつきます。記録は自動で保存されるので、アプリを閉じても消えません。</li>
+                    <li>まだ合格していないレベル（<strong>「Go!」</strong>マーク）をタップすると、<strong>そのレベルにジャンプしてすぐに遊べます。</strong>苦手なところを練習しましょう！</li>
+                </ul>
+
+                <h4 class="text-xl font-bold mt-6 mb-2 text-blue-600">💡 「どちらがおおい？」モードの特殊操作</h4>
+                <ul class="list-disc ml-6 space-y-2 text-lg text-gray-700">
+                    <li>まず、<strong>「あかいブロック」と「あおいブロック」、どちらが多いか</strong>を選びます。（色ボタンを押す）</li>
+                    <li>次に、<strong>いくつ多いか</strong>（差の数）を数字で入力し、✔️ボタンで判定します。</li>
+                </ul>
+
+                <h3 class="text-2xl font-bold mt-8 mb-2 border-b-2 border-blue-200 text-gray-800">✏️ 製作者の思い</h3>
+                <p class="text-lg text-gray-700 leading-relaxed">
+                    小学校で大切な「数の感覚」と「ひき算の力」を、楽しくゲーム感覚で身につけてほしいという思いから、このアプリを作成しました。<br><br>
+                    ブロックの動きを見ながら確実に正解できる「レベル１」、ブロックをヒントに正解を出せる「レベル２」、ブロックなしでじっくり考える「レベル３」、時間制限ありの腕試し「レベル４」というように、徐々に難しくなっていくので挑戦意欲を高めつつ、計算技能を習得できます。<br>
+                    繰り返し挑戦することで、必ずひきざんのマスターになれます。「マスターコース」クリアを目指して、楽しくがんばってください！
+                </p>
+                <p class="mt-4 text-gray-600">まだまだ改善の余地があるアプリです。ぜひ使用したご感想やご意見、ご質問など、<a href="https://docs.google.com/forms/d/e/1FAIpQLScUr0hjaieXlf_wQn0ktx2u8Rug4YuGvVVHoVa0z4r5wBBF8Q/viewform?usp=sharing&ouid=102179437742482444773" target="_blank" class="text-blue-600 underline hover:text-blue-800"><b><u>こちらのフォーム</u></b></a>からお寄せください。また、このアプリはGoogle Apps Scriptで作成しました。スプレッドシートを活用し、児童やお子さんの学習データを蓄積することも可能です。ご連絡いただければコードをお渡ししますので、ご自由にご活用、ご改善をしていただきたいです。</p>
+            </div>
+            
+            <div id="topScreen" class="text-center">
+               <div class="flex justify-end mb-4 gap-4">
+                    <button id="openProgressBtn" class="action-btn bg-pink-400 text-pink-900 hover:bg-pink-500 text-sm py-2 px-4">🏆 がんばり表</button>
+                    <button id="openHelpBtn" class="action-btn bg-yellow-400 text-yellow-900 hover:bg-yellow-500 text-sm py-2 px-4">📖 ヘルプ</button>
+                </div>          
+                <h1 class="text-4xl sm:text-5xl font-bold text-blue-600 mb-8">ひきざんマスター</h1>
+                <p class="mb-10 text-xl text-gray-700">れんしゅうするコースをえらんでください</p>
+                <div class="flex flex-wrap justify-center gap-4">
+                    <button data-mode="1" class="course-btn bg-blue-500 text-white">のこりは いくつ</button>
+                    <button data-mode="2" class="course-btn bg-green-500 text-white">ちがいは いくつ</button>
+                    <button data-mode="4" class="course-btn bg-orange-500 text-white">１０の ぶんかい</button>
+                    <button data-mode="7" class="course-btn bg-pink-500 text-white">大きい数のひき算</button>
+                    <button data-mode="3" class="course-btn bg-purple-500 text-white">くりさがりの ある ひきざん</button>
+                    <button data-mode="5" class="course-btn bg-red-500 text-white">どちらが おおい？</button>
+                </div>
+                <div id="championModeContainer" class="hidden mt-12"><button id="championModeBtn" data-mode="6" class="champion-btn">🏆 マスター コースに ちょうせん 🏆</button></div>
+
+                <!-- ガチャ・コレクションエリア -->
+                <div class="mt-10 border-t pt-6" style="display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:1rem;">
+                    <button id="openGachaBtn" id="gachaBtn" style="background:linear-gradient(135deg,#7c3aed,#a855f7,#ec4899);background-size:200% 200%;animation:gachaBtnAnim 3s ease infinite;color:white;font-weight:800;font-size:1.3rem;padding:0.9rem 2rem;border-radius:1.2rem;box-shadow:0 6px 20px rgba(168,85,247,0.5);border:none;cursor:pointer;position:relative;overflow:hidden;transition:transform 0.2s,box-shadow 0.2s;">
+                        🎰 ガチャをまわす！
+                    </button>
+                    <button id="openCollectionBtn" class="action-btn" style="background:linear-gradient(135deg,#fef3c7,#fde68a);color:#92400e;border:2px solid #fbbf24;font-size:1.1rem;">
+                        🎒 コレクション
+                    </button>
+                </div>
+
+                <div class="mt-6 border-t pt-4"><a href="https://script.google.com/macros/s/AKfycbyQ6pCJ4Y_j89zCrj_WQvwsQ_7kKLYT30IZYGQtzzRYQwQg-KFQVBPkQrlcRmYISnTg/exec" target="_blank" rel="noopener noreferrer" class="course-btn bg-indigo-500 text-white no-underline">たのしい計算マスターへ</a></div>
+            </div>
+
+            <div id="progressScreen" class="hidden w-full h-full bg-white rounded-2xl shadow-lg max-w-6xl mx-auto mb-8 text-left relative flex flex-col">
+                <div class="w-full bg-blue-50 p-4 rounded-t-2xl flex justify-between items-center border-b border-blue-100">
+                    <h2 class="text-2xl font-bold text-gray-700 m-0">🏆 学びの記録（がんばり表）</h2>
+                    <button id="closeProgressBtn" class="action-btn bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-6 rounded-lg">とじる</button>
+                </div>
+                <div id="progress-container" class="progress-table-container flex-1 overflow-y-auto p-4">
+                    </div>
+            </div>
+
+            <div id="problemScreen" class="hidden">
+                <header class="text-center mb-2">
+                    <h1 class="text-4xl font-bold text-blue-600 mb-2" id="courseTitle"></h1>
+                    <div class="flex justify-center items-center gap-4">
+                        <div id="levelSelectorContainer" class="flex flex-wrap justify-center"></div>
+                        <button id="backBtn" class="action-btn bg-gray-500 text-white hover:bg-gray-600">トップにもどる</button>
+                    </div>
+                    <!-- ストリークバッジ -->
+                    <div id="streakBadge" style="display:inline-block;margin-top:4px;padding:3px 14px;border-radius:999px;font-size:0.9rem;font-weight:700;background:#fef3c7;color:#92400e;border:2px solid #fde68a;display:none;">
+                        🔥 <span id="streakNum">0</span> れんぞく
+                    </div>
+                    <div class="progress-container"><div id="progressBar" class="progress-bar"></div></div>
+                    <div class="progress-container timer-container hidden"><div id="timerBar" class="progress-bar timer-bar"></div></div>
+                </header>
+                <div class="problem-container pt-3 pb-2 px-6 mb-2">
+                    <div id="visualArea" class="visual-container-wrapper"></div>
+                    <div id="standardProblemWrapper">
+                        <div class="flex justify-center items-center mb-2 text-7xl font-bold">
+                            <div id="standardNum1"></div><div class="mx-6">-</div><div id="standardNum2"></div><div class="mx-6">=</div>
+                            <input type="text" id="standardAnswerInput" class="answer-input" maxlength="2" readonly>
+                        </div>
+                    </div>
+                    <div id="comparisonProblemWrapper" class="hidden">
+                        <div class="flex justify-center items-center mb-2 text-5xl font-bold">
+                            <div id="comparisonNum1"></div><div class="mx-6">-</div><div id="comparisonNum2"></div><div class="mx-6">=</div><div class="text-gray-400">?</div>
+                        </div>
+                        <div id="comparisonQuestion" class="text-center text-xl font-bold mb-2"></div>
+                        <div class="flex justify-center items-center gap-4 mb-2">
+                            <div id="colorSelection" class="flex gap-4">
+                                <button id="colorRedBtn" data-color="red" class="color-btn bg-red-200">あか</button>
+                                <button id="colorBlueBtn" data-color="blue" class="color-btn bg-blue-200">あお</button>
+                            </div>
+                            <span class="text-xl font-bold">が</span>
+                            <input type="text" id="comparisonAnswerInput" class="answer-input" style="width:5rem" maxlength="2" readonly>
+                            <span id="comparisonUnit" class="text-xl font-bold">こ おおい？</span>
+                        </div>
+                    </div>
+                    <div class="flex justify-center items-start gap-8 mt-2">
+                        <div class="flex items-start gap-2">
+                            <div id="numberPad" class="grid grid-cols-5 gap-2"></div>
+                            <div id="actionPad" class="flex flex-col gap-2"></div>
+                        </div>
+                        <div id="hintArea" class="text-center pt-1"></div>
+                    </div>
+                    <div id="feedbackMessage" class="feedback-message"></div>
+                </div>
+            </div>
+            <div id="completionScreen" class="hidden text-center p-8"></div>
+        </div>
+    </div>
+<script>
+    // ============================================================
+    // 🔊 サウンドエンジン（Web Audio API）
+    // ============================================================
+    const AudioEngine = (() => {
+        let ctx = null;
+
+        function getCtx() {
+            if (!ctx) {
+                ctx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            // iOSなどで suspended になっている場合に resume
+            if (ctx.state === 'suspended') ctx.resume();
+            return ctx;
+        }
+
+        // 指定した周波数・波形で短い音を鳴らす
+        function playTone(frequency, duration, type = 'sine', gainVal = 0.4, startDelay = 0) {
+            try {
+                const ac = getCtx();
+                const osc = ac.createOscillator();
+                const gainNode = ac.createGain();
+                osc.connect(gainNode);
+                gainNode.connect(ac.destination);
+
+                osc.type = type;
+                osc.frequency.setValueAtTime(frequency, ac.currentTime + startDelay);
+
+                gainNode.gain.setValueAtTime(gainVal, ac.currentTime + startDelay);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + startDelay + duration);
+
+                osc.start(ac.currentTime + startDelay);
+                osc.stop(ac.currentTime + startDelay + duration);
+            } catch(e) { /* 音が出なくても動作に影響させない */ }
+        }
+
+        // ✅ 正解音：明るい上昇アルペジオ
+        function playCorrect() {
+            const notes = [523, 659, 784, 1047]; // C5 E5 G5 C6
+            notes.forEach((freq, i) => {
+                playTone(freq, 0.18, 'sine', 0.35, i * 0.08);
+            });
+        }
+
+        // ❌ 不正解音：短い下降2音
+        function playIncorrect() {
+            playTone(350, 0.15, 'square', 0.25, 0);
+            playTone(260, 0.2,  'square', 0.25, 0.15);
+        }
+
+        // ⏰ タイムアウト音：ブザー風
+        function playTimeout() {
+            playTone(220, 0.3, 'sawtooth', 0.3, 0);
+            playTone(180, 0.4, 'sawtooth', 0.3, 0.3);
+        }
+
+        // 🎉 クリア音：ファンファーレ
+        function playClear() {
+            const melody = [
+                { f: 523, d: 0.12 }, { f: 523, d: 0.12 }, { f: 523, d: 0.12 },
+                { f: 659, d: 0.4  }, { f: 587, d: 0.12 },
+                { f: 554, d: 0.12 }, { f: 523, d: 0.12 },
+                { f: 784, d: 0.4  }
+            ];
+            let t = 0;
+            melody.forEach(({ f, d }) => {
+                playTone(f, d * 0.9, 'sine', 0.4, t);
+                t += d;
+            });
+        }
+
+        // 🏆 パーフェクト音：豪華ファンファーレ
+        function playPerfect() {
+            const melody = [
+                { f: 523, d: 0.1 }, { f: 659, d: 0.1 }, { f: 784, d: 0.1 },
+                { f: 1047, d: 0.2 }, { f: 880, d: 0.1 }, { f: 1047, d: 0.4 }
+            ];
+            let t = 0;
+            melody.forEach(({ f, d }) => {
+                playTone(f, d * 0.9, 'sine', 0.4, t);
+                t += d;
+            });
+        }
+
+        // 🔢 数字ボタンタップ音：短いクリック
+        function playClick() {
+            playTone(880, 0.05, 'sine', 0.15, 0);
+        }
+
+        return { playCorrect, playIncorrect, playTimeout, playClear, playPerfect, playClick };
+    })();
+
+
+    // ============================================================
+    // 🪙 COIN & GACHA SYSTEM
+    // ============================================================
+    const GACHA_COST = 100;
+
+    // ガチャ景品テーブル（30種、レア度あり）
+    const GACHA_TABLE = [
+        // スタンプ系 (normal×4, rare×3, super×2, ultra×1)
+        { id:'s01', type:'stamp', emoji:'⭐', name:'きらきら', rarity:'normal' },
+        { id:'s02', type:'stamp', emoji:'🌸', name:'さくら', rarity:'normal' },
+        { id:'s03', type:'stamp', emoji:'🐱', name:'ねこ', rarity:'normal' },
+        { id:'s04', type:'stamp', emoji:'🐶', name:'いぬ', rarity:'normal' },
+        { id:'s05', type:'stamp', emoji:'🦊', name:'きつね', rarity:'rare' },
+        { id:'s06', type:'stamp', emoji:'🐉', name:'ドラゴン', rarity:'rare' },
+        { id:'s07', type:'stamp', emoji:'🦄', name:'ユニコーン', rarity:'rare' },
+        { id:'s08', type:'stamp', emoji:'🌈', name:'にじ', rarity:'super' },
+        { id:'s09', type:'stamp', emoji:'🔥', name:'ほのお', rarity:'super' },
+        { id:'s10', type:'stamp', emoji:'👑', name:'おうかん', rarity:'ultra' },
+        // 称号系 (normal×3, rare×3, super×2, ultra×2)
+        { id:'t01', type:'title', emoji:'📚', name:'がんばりや', rarity:'normal' },
+        { id:'t02', type:'title', emoji:'🎯', name:'れんしゅうか', rarity:'normal' },
+        { id:'t03', type:'title', emoji:'🌟', name:'かがやき', rarity:'normal' },
+        { id:'t04', type:'title', emoji:'⚡', name:'スピードキング', rarity:'rare' },
+        { id:'t05', type:'title', emoji:'🧠', name:'けいさんのつわもの', rarity:'rare' },
+        { id:'t06', type:'title', emoji:'🎖️', name:'パーフェクトハンター', rarity:'rare' },
+        { id:'t07', type:'title', emoji:'💎', name:'ダイヤモンドブレイン', rarity:'super' },
+        { id:'t08', type:'title', emoji:'🏅', name:'ひきざんのてんさい', rarity:'super' },
+        { id:'t09', type:'title', emoji:'🥇', name:'ひきざんマスター', rarity:'ultra' },
+        { id:'t10', type:'title', emoji:'🌌', name:'さんすうのかみさま', rarity:'ultra' },
+        // 応援カード系 (normal×4, rare×3, super×2, ultra×1)
+        { id:'c01', type:'card', emoji:'💌', name:'よくできたね！', rarity:'normal' },
+        { id:'c02', type:'card', emoji:'🎵', name:'すごいぞ！', rarity:'normal' },
+        { id:'c03', type:'card', emoji:'🌻', name:'まいにちえらい！', rarity:'normal' },
+        { id:'c04', type:'card', emoji:'🍀', name:'きみならできる！', rarity:'normal' },
+        { id:'c05', type:'card', emoji:'🎊', name:'おうえんしてるよ！', rarity:'rare' },
+        { id:'c06', type:'card', emoji:'🚀', name:'どんどんのびてる！', rarity:'rare' },
+        { id:'c07', type:'card', emoji:'🏆', name:'きみはヒーロー！', rarity:'rare' },
+        { id:'c08', type:'card', emoji:'✨', name:'かがやいてる！', rarity:'super' },
+        { id:'c09', type:'card', emoji:'💫', name:'むげんのちから！', rarity:'super' },
+        { id:'c10', type:'card', emoji:'🌠', name:'ほしのたましい！', rarity:'ultra' },
+    ];
+
+    // レア度の重み（出やすさ）
+    const RARITY_WEIGHT = { normal: 55, rare: 30, super: 12, ultra: 3 };
+    const RARITY_LABEL  = { normal: 'ノーマル', rare: 'レア', super: 'スーパー', ultra: 'ウルトラ' };
+    const RARITY_CLASS  = { normal: 'rarity-normal', rare: 'rarity-rare', super: 'rarity-super', ultra: 'rarity-ultra' };
+
+    // コインデータ（localStorage）
+    let coinData = {
+        currentCoins: 0,
+        totalCoins: 0,
+        gachaItems: [],       // 獲得済みアイテムIDリスト
+        streak: 0,            // 現在の連続正解数
+    };
+
+    function loadCoinData() {
+        try {
+            const raw = localStorage.getItem('hikizanCoinData');
+            if (raw) Object.assign(coinData, JSON.parse(raw));
+        } catch(e) {}
+        updateCoinUI();
+    }
+
+    function saveCoinData() {
+        localStorage.setItem('hikizanCoinData', JSON.stringify(coinData));
+    }
+
+    function updateCoinUI() {
+        const el = document.getElementById('coinCount');
+        if (el) el.textContent = coinData.currentCoins;
+    }
+
+    // コイン加算 + アニメーション
+    function addCoins(amount, isBonus = false, label = null) {
+        coinData.currentCoins += amount;
+        coinData.totalCoins   += amount;
+        saveCoinData();
+        updateCoinUI();
+        spawnCoinFly(amount, isBonus, label);
+        bumpCoinCounter();
+    }
+
+    function bumpCoinCounter() {
+        const el = document.getElementById('coinCounter');
+        if (!el) return;
+        el.classList.remove('coin-bump');
+        void el.offsetWidth;
+        el.classList.add('coin-bump');
+        setTimeout(() => el.classList.remove('coin-bump'), 400);
+    }
+
+    function spawnCoinFly(amount, isBonus, label) {
+        const el = document.createElement('div');
+        el.className = 'coin-fly' + (isBonus ? ' bonus' : '');
+        el.textContent = (label || `+${amount}🪙`);
+        // コインカウンター近くに出す
+        const counter = document.getElementById('coinCounter');
+        const rect = counter ? counter.getBoundingClientRect() : { left: window.innerWidth - 80, top: 20 };
+        el.style.left = (rect.left + rect.width/2 - 30) + 'px';
+        el.style.top  = (rect.top + 30) + 'px';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 1400);
+    }
+
+    function spawnParticles(x, y) {
+        const icons = ['⭐','✨','🌟','💫','🎉'];
+        for (let i = 0; i < 8; i++) {
+            const p = document.createElement('div');
+            p.className = 'particle';
+            p.textContent = icons[Math.floor(Math.random() * icons.length)];
+            p.style.left = x + 'px';
+            p.style.top  = y + 'px';
+            const angle = (Math.PI * 2 / 8) * i;
+            const dist  = 80 + Math.random() * 60;
+            p.style.setProperty('--fly-to', `translate(${Math.cos(angle)*dist}px,${Math.sin(angle)*dist-40}px)`);
+            p.style.setProperty('--rot', `${Math.round(Math.random()*360 - 180)}deg`);
+            document.body.appendChild(p);
+            setTimeout(() => p.remove(), 1600);
+        }
+    }
+
+    function showStreakBanner(n) {
+        const msgs = { 3:'🔥 3れんぞく！ +3🪙', 5:'⚡ 5れんぞく！ +5🪙', 10:'👑 10れんぞく！ +10🪙' };
+        if (!msgs[n]) return;
+        const el = document.createElement('div');
+        el.className = 'streak-banner';
+        el.textContent = msgs[n];
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 2100);
+    }
+
+    // 正解時のコイン処理（checkAnswerから呼ぶ）
+    function onCorrectAnswer() {
+        coinData.streak = (coinData.streak || 0) + 1;
+        addCoins(1); // 基本1枚
+
+        const s = coinData.streak;
+        if (s === 3)  { setTimeout(() => { addCoins(3, true, '🔥+3🪙');  showStreakBanner(3); }, 400); }
+        else if (s === 5)  { setTimeout(() => { addCoins(5, true, '⚡+5🪙');  showStreakBanner(5); }, 400); }
+        else if (s === 10) { setTimeout(() => { addCoins(10, true, '👑+10🪙'); showStreakBanner(10); }, 400); }
+        saveCoinData();
+    }
+
+    function onIncorrectAnswer() {
+        coinData.streak = 0;
+        saveCoinData();
+        updateStreakBadge();
+    }
+
+    function updateStreakBadge() {
+        const badge  = document.getElementById('streakBadge');
+        const numEl  = document.getElementById('streakNum');
+        if (!badge || !numEl) return;
+        const s = coinData.streak || 0;
+        if (s >= 3) {
+            badge.style.display = 'inline-block';
+            numEl.textContent = s;
+            badge.style.background = s >= 5 ? 'linear-gradient(135deg,#fee2e2,#fecaca)' : '#fef3c7';
+            badge.style.color      = s >= 5 ? '#991b1b' : '#92400e';
+            badge.style.borderColor= s >= 5 ? '#fca5a5' : '#fde68a';
+        } else {
+            badge.style.display = 'none';
+        }
+    }
+
+    // レベルクリア時
+    function onLevelClear(isPerfect) {
+        if (isPerfect) {
+            setTimeout(() => addCoins(10, true, '💯+10🪙'), 500);
+        } else {
+            setTimeout(() => addCoins(5, true, '🎉+5🪙'), 500);
+        }
+    }
+
+    // マスターコースクリア
+    function onChampionClear(isPerfect) {
+        if (isPerfect) {
+            setTimeout(() => addCoins(30, true, '👑+30🪙'), 500);
+        } else {
+            setTimeout(() => addCoins(20, true, '🏆+20🪙'), 500);
+        }
+    }
+
+    // ガチャ抽選ロジック
+    function drawGacha() {
+        // 重み付き抽選
+        const pool = [];
+        for (const item of GACHA_TABLE) {
+            const w = RARITY_WEIGHT[item.rarity];
+            for (let i = 0; i < w; i++) pool.push(item);
+        }
+        return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    // ガチャ演出
+    let gachaSpinInterval = null;
+    function startGachaAnimation(callback) {
+        const slot = document.getElementById('gachaSlot');
+        const allEmojis = GACHA_TABLE.map(i => i.emoji);
+        slot.classList.add('spinning');
+        slot.classList.remove('reveal');
+        document.getElementById('gachaResultLabel').textContent = '';
+        document.getElementById('gachaResultName').textContent = '';
+        document.getElementById('gachaNewBadge').classList.add('hidden');
+
+        let i = 0;
+        gachaSpinInterval = setInterval(() => {
+            slot.textContent = allEmojis[i++ % allEmojis.length];
+        }, 80);
+
+        setTimeout(() => {
+            clearInterval(gachaSpinInterval);
+            slot.classList.remove('spinning');
+            const result = callback();
+            slot.textContent = result.emoji;
+            slot.classList.add('reveal');
+
+            // 結果表示
+            const isNew = !coinData.gachaItems.includes(result.id);
+            if (isNew) coinData.gachaItems.push(result.id);
+            saveCoinData();
+
+            document.getElementById('gachaResultLabel').innerHTML =
+                `<span class="${RARITY_CLASS[result.rarity]}">${RARITY_LABEL[result.rarity]}</span>`;
+            document.getElementById('gachaResultName').textContent = result.name;
+            if (isNew) {
+                document.getElementById('gachaNewBadge').classList.remove('hidden');
+                spawnParticles(window.innerWidth / 2, window.innerHeight / 2);
+            }
+            updateGachaBtn();
+        }, 2200);
+    }
+
+    function updateGachaBtn() {
+        const btn = document.getElementById('doGachaBtn');
+        if (!btn) return;
+        const can = coinData.currentCoins >= GACHA_COST;
+        btn.disabled = !can;
+        btn.textContent = can
+            ? `🎰 まわす！（🪙${GACHA_COST}）`
+            : `🪙 あと ${GACHA_COST - coinData.currentCoins} まいで まわせる`;
+    }
+
+    // コレクション画面描画
+    function renderCollection() {
+        document.getElementById('collCoinCount').textContent  = coinData.currentCoins;
+        document.getElementById('collTotalCoins').textContent = coinData.totalCoins;
+
+        const grid = document.getElementById('collectionGrid');
+        grid.innerHTML = '';
+
+        // タイプ別グループ
+        const groups = [
+            { label: '🎨 スタンプ', items: GACHA_TABLE.filter(i => i.type === 'stamp') },
+            { label: '🏅 しょうごう', items: GACHA_TABLE.filter(i => i.type === 'title') },
+            { label: '💌 おうえんカード', items: GACHA_TABLE.filter(i => i.type === 'card') },
+        ];
+
+        for (const g of groups) {
+            const section = document.createElement('div');
+            section.style.cssText = 'margin-bottom:1.2rem;';
+
+            const label = document.createElement('div');
+            label.style.cssText = 'font-size:1rem;font-weight:800;color:#78350f;margin-bottom:0.5rem;text-align:left;';
+            label.textContent = g.label + ` (${g.items.filter(i => coinData.gachaItems.includes(i.id)).length}/${g.items.length})`;
+            section.appendChild(label);
+
+            for (const item of g.items) {
+                const unlocked = coinData.gachaItems.includes(item.id);
+                const div = document.createElement('div');
+                div.className = 'collection-item' + (unlocked ? '' : ' locked');
+                div.title = unlocked ? item.name : '？？？';
+
+                const emojiEl = document.createElement('div');
+                emojiEl.textContent = unlocked ? item.emoji : '❓';
+                div.appendChild(emojiEl);
+
+                const nameEl = document.createElement('div');
+                nameEl.className = 'item-name';
+                nameEl.textContent = unlocked ? item.name : '？？？';
+                div.appendChild(nameEl);
+
+                const badge = document.createElement('div');
+                badge.className = `rarity-badge badge-${item.rarity}`;
+                badge.textContent = RARITY_LABEL[item.rarity][0]; // 頭文字
+                div.appendChild(badge);
+
+                section.appendChild(div);
+            }
+            grid.appendChild(section);
+        }
+    }
+
+    // イベント登録
+    document.addEventListener('DOMContentLoaded', () => {
+        loadCoinData();
+
+        document.getElementById('coinCounter').addEventListener('click', () => {
+            renderCollection();
+            document.getElementById('collectionModal').classList.remove('hidden');
+        });
+
+        document.getElementById('openGachaBtn').addEventListener('click', () => {
+            document.getElementById('gachaResultLabel').textContent = '';
+            document.getElementById('gachaResultName').textContent = '';
+            document.getElementById('gachaSlot').textContent = '🎰';
+            document.getElementById('gachaSlot').classList.remove('reveal', 'spinning');
+            document.getElementById('gachaNewBadge').classList.add('hidden');
+            updateGachaBtn();
+            document.getElementById('gachaModal').classList.remove('hidden');
+        });
+
+        document.getElementById('closeGachaBtn').addEventListener('click', () => {
+            if (gachaSpinInterval) clearInterval(gachaSpinInterval);
+            document.getElementById('gachaModal').classList.add('hidden');
+        });
+
+        document.getElementById('doGachaBtn').addEventListener('click', () => {
+            if (coinData.currentCoins < GACHA_COST) return;
+            coinData.currentCoins -= GACHA_COST;
+            saveCoinData();
+            updateCoinUI();
+            document.getElementById('doGachaBtn').disabled = true;
+            AudioEngine.playClick();
+            startGachaAnimation(drawGacha);
+        });
+
+        document.getElementById('openCollectionBtn').addEventListener('click', () => {
+            renderCollection();
+            document.getElementById('collectionModal').classList.remove('hidden');
+        });
+
+        document.getElementById('closeCollectionBtn').addEventListener('click', () => {
+            document.getElementById('collectionModal').classList.add('hidden');
+        });
+    });
+
+    const SVG_CORRECT = `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="45" stroke="#ef4444" stroke-width="10" fill="none" stroke-linecap="round"/></svg>`;
+    const SVG_INCORRECT = `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><g stroke="#3b82f6" stroke-width="10" stroke-linecap="round"><line x1="20" y1="20" x2="80" y2="80"/><line x1="80" y1="20" x2="20" y2="80"/></g></svg>`;
+    const COURSE_SETTINGS = {
+        1: { title: "のこりは いくつ", levels: 4 }, 2: { title: "ちがいは いくつ", levels: 4 }, 3: { title: "くりさがり", levels: 5 },
+        4: { title: "１０の ぶんかい", levels: 4 }, 5: { title: "どちらが おおい？すくない？", levels: 8 }, 6: { title: "マスターコース", levels: 1 },
+        7: { title: "大きい数のひき算", levels: 4 }
+    };
+    const state = {
+        currentMode: 0, currentLevel: 1, score: 0, problemNumber: 0, totalProblems: 10,
+        firstNumber: 0, secondNumber: 0, redNumber: 0, blueNumber: 0, correctAnswer: 0,
+        isAnswerChecked: false, selectedColor: null, countdownTimer: null,
+        championProblems: [], completedCourses: {1:[], 2:[], 3:[], 4:[], 5:[], 6:[]},
+        isReviewMode: false, incorrectProblems: [], currentProblemSnapshot: null, isCurrentProblemMarked: false,
+        activeTimeouts: []
+    };
+    for(let mode in COURSE_SETTINGS) state.completedCourses[mode] = Array(COURSE_SETTINGS[mode].levels).fill(false);
+
+    function safeTimeout(fn, delay) {
+        const id = setTimeout(() => {
+            state.activeTimeouts = state.activeTimeouts.filter(t => t !== id);
+            fn();
+        }, delay);
+        state.activeTimeouts.push(id);
+        return id;
+    }
+
+    function clearAllTimeouts() {
+        state.activeTimeouts.forEach(clearTimeout);
+        state.activeTimeouts = [];
+        if (state.countdownTimer) {
+            clearTimeout(state.countdownTimer);
+            state.countdownTimer = null;
+        }
+    }
+
+   document.addEventListener('DOMContentLoaded', () => {
+        const savedData = localStorage.getItem('hikizanMasterData');
+        if (savedData) {
+            try {
+                const parsed = JSON.parse(savedData);
+                if (parsed.completedCourses) {
+                    for (let mode in parsed.completedCourses) {
+                        state.completedCourses[mode] = parsed.completedCourses[mode];
+                    }
+                }
+            } catch(e) { console.error("Save data load error", e); }
+        }
+        
+        for (let mode in COURSE_SETTINGS) {
+            if (!state.completedCourses[mode] || state.completedCourses[mode].length !== COURSE_SETTINGS[mode].levels) {
+                state.completedCourses[mode] = Array(COURSE_SETTINGS[mode].levels).fill(false);
+            }
+        }
+        
+        const scalingContainer = document.getElementById('scaling-container');
+        const baseWidth = 1500;
+        function adjustScale() {
+            const viewportWidth = window.innerWidth;
+            const availableWidth = viewportWidth - 6;
+            const scaledBaseWidth = baseWidth;
+            if (availableWidth < scaledBaseWidth) {
+                const scale = availableWidth / scaledBaseWidth;
+                scalingContainer.style.transform = `scale(${scale})`;
+            } else {
+                scalingContainer.style.transform = 'scale(1.0)';
+            }
+        }
+        window.addEventListener('resize', adjustScale);
+        adjustScale();
+        document.querySelectorAll('.course-btn, #championModeBtn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                AudioEngine.playClick();
+                const mode = parseInt(e.currentTarget.dataset.mode);
+                mode === 6 ? startChampionCourse() : startCourse(mode, 1);
+            });
+        });
+        document.getElementById('backBtn').addEventListener('click', showTopScreen);
+        
+        document.getElementById('openProgressBtn').addEventListener('click', () => {
+            renderProgress();
+            showScreen('progressScreen');
+        });
+        document.getElementById('closeProgressBtn').addEventListener('click', () => {
+            showTopScreen();
+        });
+        
+        document.getElementById('colorRedBtn').addEventListener('click', () => selectColor('red'));
+        document.getElementById('colorBlueBtn').addEventListener('click', () => selectColor('blue'));
+        document.addEventListener('keydown', handleGlobalKeydown);
+        document.getElementById('standardAnswerInput').addEventListener('input', handleAutoCheck);
+        document.getElementById('comparisonAnswerInput').addEventListener('input', handleAutoCheck);
+        createNumberPad();
+        
+        const helpScreen = document.getElementById('helpScreen');
+        const topScreen = document.getElementById('topScreen');
+        document.getElementById('openHelpBtn').addEventListener('click', () => {
+            showScreen('helpScreen');
+            window.scrollTo(0, 0);
+        });
+        document.getElementById('closeHelpBtn').addEventListener('click', () => {
+            showTopScreen();
+        });
+    });
+
+    function handleGlobalKeydown(e) {
+        if (document.getElementById('problemScreen').classList.contains('hidden') || state.isAnswerChecked) return;
+        const input = getActiveInput(); if (!input || input.disabled) return;
+        
+        const zen = "０１２３４５６７８９"; const han = "0123456789"; let key = e.key;
+        const zenIndex = zen.indexOf(key); if (zenIndex !== -1) { key = han[zenIndex]; }
+        
+        if (key >= '0' && key <= '9') {
+            e.preventDefault();
+            if (input.value.length < 2) {
+                input.value += key;
+                input.dispatchEvent(new Event('input'));
+            }
+        } else if (key === 'Backspace') {
+            e.preventDefault();
+            input.value = input.value.slice(0, -1);
+            input.dispatchEvent(new Event('input'));
+        } else if (key === 'Enter') {
+            e.preventDefault();
+            checkAnswer(false);
+        }
+    }
+
+   function handleAutoCheck(e) {
+        if (state.isAnswerChecked) return;
+        const input = e.target;
+        const val = input.value.replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0));
+        if (input.value !== val) { input.value = val; }
+        if (val && val == state.correctAnswer) {
+            if (state.currentMode === 5) {
+                if (!state.selectedColor) { return; }
+            }
+            checkAnswer(false);
+        }
+    }
+    function getActiveInput() {
+        let displayMode = state.currentMode;
+        if(state.isReviewMode) {
+            displayMode = state.incorrectProblems[state.problemNumber - 1].mode;
+        } else if (state.currentMode === 6) {
+            displayMode = state.championProblems[state.problemNumber - 1].mode;
+        }
+        return (displayMode === 5) ? document.getElementById('comparisonAnswerInput') : document.getElementById('standardAnswerInput');
+    }
+
+    function showScreen(screenId) { 
+        ['topScreen', 'problemScreen', 'completionScreen', 'helpScreen', 'progressScreen'].forEach(id => document.getElementById(id).classList.toggle('hidden', id !== screenId)); 
+    }
+    function showTopScreen() { clearAllTimeouts(); checkAllCoursesCompleted(); updateCourseButtons(); showScreen('topScreen'); }
+
+    function updateProblemUI() {
+        const problemScreen = document.getElementById('problemScreen');
+        const stdWrap = document.getElementById('standardProblemWrapper'), compWrap = document.getElementById('comparisonProblemWrapper');
+        stdWrap.classList.add('hidden'); compWrap.classList.add('hidden');
+        problemScreen.classList.remove('mode-5');
+
+        document.getElementById('visualArea').innerHTML = ''; document.getElementById('hintArea').innerHTML = '';
+        
+        let displayMode = state.currentMode;
+        if (state.isReviewMode) {
+             displayMode = state.incorrectProblems[state.problemNumber-1].mode;
+        } else if (state.currentMode === 6) {
+            displayMode = state.championProblems[state.problemNumber - 1].mode;
+        }
+
+        if (displayMode === 5) {
+            problemScreen.classList.add('mode-5');
+            compWrap.classList.remove('hidden');
+            const num1El = document.getElementById('comparisonNum1'), num2El = document.getElementById('comparisonNum2');
+            const largerNum = Math.max(state.redNumber, state.blueNumber), smallerNum = Math.min(state.redNumber, state.blueNumber);
+            num1El.textContent = largerNum; num2El.textContent = smallerNum;
+            num1El.className = 'text-5xl font-bold'; num2El.className = 'text-5xl font-bold';
+            if (state.redNumber > state.blueNumber) { num1El.classList.add('text-red-500'); num2El.classList.add('text-blue-500'); }
+            else { num1El.classList.add('text-blue-500'); num2El.classList.add('text-red-500'); }
+            
+            let level = state.currentLevel;
+            if(state.isReviewMode) level = state.incorrectProblems[state.problemNumber-1].level;
+            else if(state.currentMode === 6) level = state.championProblems[state.problemNumber-1].level;
+
+            const isMore = level % 2 !== 0;
+            document.getElementById('comparisonQuestion').textContent = `あか と あお、どちらが なんこ ${isMore ? 'おおい' : 'すくない'}？`;
+            document.getElementById('comparisonUnit').textContent = `こ ${isMore ? 'おおい' : 'すくない'}`;
+            const input = document.getElementById('comparisonAnswerInput');
+            input.value = ''; input.disabled = true; selectColor(null);
+        } else {
+            stdWrap.classList.remove('hidden');
+            document.getElementById('standardNum1').textContent = state.firstNumber;
+            document.getElementById('standardNum2').textContent = state.secondNumber;
+            const input = document.getElementById('standardAnswerInput');
+            input.value = ''; safeTimeout(() => input.focus(), 50);
+        }
+    }
+
+    function updateLevelButtons() {
+        const container = document.getElementById('levelSelectorContainer'); container.innerHTML = '';
+        if (state.currentMode === 6 || state.isReviewMode) return; 
+
+        const settings = COURSE_SETTINGS[state.currentMode]; if (!settings) return;
+        let levelCount = settings.levels;
+        
+        const fragment = document.createDocumentFragment();
+        for (let i = 1; i <= levelCount; i++) {
+            const btn = document.createElement('button');
+            btn.className = 'level-btn bg-gray-200';
+            btn.textContent = `レベル${i}`;
+            btn.dataset.level = i;
+            if (i === state.currentLevel) btn.classList.add('active');
+            if (state.completedCourses[state.currentMode][i - 1]) {
+                const mark = document.createElement('span');
+                mark.className = 'completed-mark';
+                mark.textContent = '💮';
+                mark.style.fontSize = '1.5rem';
+                mark.style.top = '-10px';
+                mark.style.right = '-8px';
+                btn.appendChild(mark);
+            }
+            btn.addEventListener('click', () => startCourse(state.currentMode, i));
+            fragment.appendChild(btn);
+        }
+        container.appendChild(fragment);
+    }
+    function updateProgressBar() {
+        const bar = document.getElementById('progressBar');
+        if (state.isReviewMode) {
+            bar.classList.add('review-mode');
+            const total = state.incorrectProblems.length;
+            bar.style.width = `${total > 0 ? ((state.problemNumber - 1) / total) * 100 : 0}%`;
+        } else {
+            bar.classList.remove('review-mode');
+            const total = state.currentMode === 6 ? state.totalProblems : state.totalProblems;
+            bar.style.width = `${total > 0 ? ((state.problemNumber - 1) / total) * 100 : 0}%`;
+        }
+    }
+    function startTimer(seconds, onTimeout) {
+        if (state.countdownTimer) { clearTimeout(state.countdownTimer); state.countdownTimer = null; }
+        const timerCont = document.querySelector('.timer-container'), timerBar = document.getElementById('timerBar');
+        timerCont.classList.remove('hidden');
+        timerBar.style.transition = 'none';
+        timerBar.style.width = '100%';
+        const initialColor = 'bg-yellow-500', finalColor = 'bg-red-500';
+        timerBar.classList.remove(finalColor);
+        timerBar.classList.add(initialColor);
+        if (seconds > 3) { safeTimeout(() => { timerBar.classList.replace(initialColor, finalColor); }, (seconds - 3) * 1000); }
+        else { timerBar.classList.replace(initialColor, finalColor); }
+        safeTimeout(() => { timerBar.style.transition = `width ${seconds}s linear`; timerBar.style.width = '0%'; }, 50);
+        state.countdownTimer = setTimeout(() => { if (!state.isAnswerChecked) onTimeout(true); }, seconds * 1000);
+    }
+    function stopTimer() { if (state.countdownTimer) { clearTimeout(state.countdownTimer); state.countdownTimer = null; } document.querySelector('.timer-container').classList.add('hidden'); }
+    function resetState(mode, level) { 
+        clearAllTimeouts();
+        Object.assign(state, { currentMode: mode, currentLevel: level, problemNumber: 0, score: 0, totalProblems: 10, isAnswerChecked: false, selectedColor: null, championProblems: [], isReviewMode: false, incorrectProblems: [], currentProblemSnapshot: null, isCurrentProblemMarked: false }); 
+    }
+    function startCourse(mode, level) {
+        resetState(mode, level);
+        document.getElementById('courseTitle').textContent = COURSE_SETTINGS[mode].title;
+        updateLevelButtons();
+        showScreen('problemScreen');
+        setupProblem();
+    }
+    function startChampionCourse() {
+        resetState(6, 1);
+        state.totalProblems = 20;
+        const availableModes = [1, 2, 3, 4, 5, 7];
+        for (let i = 0; i < state.totalProblems; i++) {
+            const randMode = availableModes[Math.floor(Math.random() * availableModes.length)];
+            let randLevel;
+            if (randMode === 5) { randLevel = 6; } 
+            else if (randMode === 1 || randMode === 2 || randMode === 4 || randMode === 7) { randLevel = 3; }
+            else { randLevel = 4; }
+            state.championProblems.push({ mode: randMode, level: randLevel });
+        }
+        document.getElementById('courseTitle').textContent = COURSE_SETTINGS[6].title;
+        updateLevelButtons();
+        showScreen('problemScreen');
+        setupProblem();
+    }
+    function setupProblem() {
+        clearAllTimeouts();
+        state.isCurrentProblemMarked = false;
+        state.problemNumber++;
+        updateProgressBar();
+        // 🔥 ストリークバッジ更新
+        updateStreakBadge();
+        let mode, level;
+        if (state.currentMode === 6) {
+            const prob = state.championProblems[state.problemNumber - 1];
+            mode = prob.mode; level = prob.level;
+            const timeLimit = (mode === 5) ? 7 : 5;
+            startTimer(timeLimit, () => checkAnswer(true));
+        } else {
+            mode = state.currentMode; level = state.currentLevel;
+            let useTimer = false;
+            let timeLimit = 6;
+            if (mode === 5) {
+                if (level === 7 || level === 8) { useTimer = true; timeLimit = 10; }
+            } else if (mode === 3) {
+                if (level === 5) { useTimer = true; }
+            } else {
+                if (level === 4) { useTimer = true; }
+            }
+            if (useTimer) { startTimer(timeLimit, () => checkAnswer(true)); } else { stopTimer(); }
+        }
+        generateProblemData(mode, level);
+    }
+    function generateProblemData(mode, level) {
+        if (mode === 1) { state.firstNumber = Math.floor(Math.random() * 10) + 1; state.secondNumber = Math.floor(Math.random() * state.firstNumber) + 1; }
+        else if (mode === 2) { do { state.firstNumber = Math.floor(Math.random() * 9) + 1; state.secondNumber = Math.floor(Math.random() * state.firstNumber); } while (state.secondNumber === 0); }
+        else if (mode === 3) { state.firstNumber = Math.floor(Math.random() * 8) + 11; const ones = state.firstNumber % 10; state.secondNumber = Math.floor(Math.random() * (9 - ones)) + (ones + 1); }
+        else if (mode === 4) { state.firstNumber = 10; state.secondNumber = Math.floor(Math.random() * 11); }
+        else if (mode === 5) { state.redNumber = Math.floor(Math.random() * 9) + 2; do { state.blueNumber = Math.floor(Math.random() * 9) + 2; } while (state.redNumber === state.blueNumber); state.firstNumber = state.redNumber; state.secondNumber = state.blueNumber; }
+        else if (mode === 7) { 
+            const pattern = Math.floor(Math.random() * 6);
+            if (pattern === 0) {
+                const n = Math.floor(Math.random() * 9) + 1;
+                const m = Math.floor(Math.random() * n) + 1;
+                state.firstNumber = 10 + n;
+                state.secondNumber = m;
+            } else if (pattern === 1) {
+                state.firstNumber = 20;
+                state.secondNumber = 20;
+            } else if (pattern === 2) {
+                state.firstNumber = 20;
+                state.secondNumber = 10;
+            } else if (pattern === 3) {
+                const n = Math.floor(Math.random() * 9) + 1;
+                state.firstNumber = 20;
+                state.secondNumber = 10 + n;
+            } else if (pattern === 4) {
+                const n = Math.floor(Math.random() * 9) + 1;
+                state.firstNumber = 20;
+                state.secondNumber = n;
+            } else {
+                const n = Math.floor(Math.random() * 9) + 1;
+                const m = Math.floor(Math.random() * n) + 1;
+                state.firstNumber = 10 + n;
+                state.secondNumber = 10 + m;
+            }
+        }
+        state.correctAnswer = Math.abs(state.firstNumber - state.secondNumber);
+        state.currentProblemSnapshot = { mode, level, firstNumber: state.firstNumber, secondNumber: state.secondNumber, redNumber: state.redNumber, blueNumber: state.blueNumber };
+        displayProblem(state.currentProblemSnapshot);
+    }
+    function startReviewSession() {
+        state.isReviewMode = true;
+        state.problemNumber = 1;
+        document.getElementById('courseTitle').textContent = "まちがえた もんだいの ふくしゅう";
+        updateLevelButtons();
+        updateProgressBar();
+        setupReviewProblem();
+    }
+    function setupReviewProblem() {
+        clearAllTimeouts();
+        state.isCurrentProblemMarked = false;
+        const problemData = state.incorrectProblems[state.problemNumber - 1];
+        displayProblem(problemData);
+    }
+    function displayProblem(data) {
+        state.firstNumber = data.firstNumber;
+        state.secondNumber = data.secondNumber;
+        state.redNumber = data.redNumber;
+        state.blueNumber = data.blueNumber;
+        state.correctAnswer = Math.abs(data.firstNumber - data.secondNumber);
+        updateProblemUI();
+        const showVisual = (state.currentMode !== 6) && ((data.mode === 5 && data.level <= 4) || (data.mode !== 5 && data.level <= 2) || (data.mode === 3 && data.level <= 1));
+        if(data.mode === 3 && (data.level === 2 || data.level === 3)) createHintButton(); if(data.mode === 3 && data.level === 1) showHint(true);
+       if (showVisual) {
+            const visualFns = { 1: showVisual_Mode1, 2: showVisual_Mode2, 3: showVisual_Mode3, 4: showVisual_Mode4, 5: showVisual_Mode5, 7: showVisual_Mode7 };
+            if(visualFns[data.mode]) visualFns[data.mode](data.level);
+        }
+    }
+    function createTenCase(fillCount, color, level) {
+        const wrapper = document.createElement('div'); wrapper.className = 'visual-container';
+        const caseCont = document.createElement('div'); caseCont.className = 'flex flex-col items-center';
+        const tenCase = document.createElement('div'); tenCase.className = 'ten-case'; const cells = [];
+        
+        const fragment = document.createDocumentFragment();
+        for(let i = 0; i < 10; i++) {
+            const cell = document.createElement('div'); cell.className = 'ten-case-cell';
+            cell.textContent = i + 1;
+            if (i < fillCount) cell.classList.add(`bg-${color}-200`);
+            if (i === 4) cell.classList.add('divider');
+            fragment.appendChild(cell);
+            cells.push(cell);
+        }
+        tenCase.appendChild(fragment);
+        caseCont.appendChild(tenCase);
+        
+        if(state.currentMode === 4 && (level === 1 || level === 2)) {
+            const numRow = document.createElement('div'); numRow.className = 'ten-case-number-row';
+            const numFragment = document.createDocumentFragment();
+            for(let i = 10; i >= 0; i--) {
+                const num = document.createElement('div'); num.className = 'ten-case-number';
+                num.textContent = i;
+                numFragment.appendChild(num);
+            }
+            numRow.appendChild(numFragment);
+            caseCont.appendChild(numRow);
+        }
+        wrapper.appendChild(caseCont); return { wrapper, cells };
+    }
+    function createCell(isFilled) { const c = document.createElement('div'); c.className = isFilled ? 'ten-box-cell ten-box-filled' : 'ten-box-cell'; return c; }
+    function showVisual_Mode1(level) {
+        const visualArea = document.getElementById('visualArea'); visualArea.innerHTML = ''; visualArea.style.cssText = '';
+        const c = createTenCase(state.firstNumber, 'blue', level);
+        visualArea.appendChild(c.wrapper);
+        if (level === 1) safeTimeout(() => animateRemaining(c.cells), 500);
+    }
+    function animateRemaining(cells) {
+        for (let i = 0; i < state.secondNumber; i++) {
+            safeTimeout(() => { cells[state.firstNumber - 1 - i].classList.add('crossed'); }, i * 200);
+        }
+        safeTimeout(() => {
+            for (let i = 0; i < state.correctAnswer; i++) cells[i].classList.add('remaining', 'blue');
+            const cont = cells[0].closest('.visual-container'), label = document.createElement('div');
+            label.className = 'difference-label'; label.textContent = '↑のこり';
+            const blockTotalWidth = 52 + (0.15 * 18 * 2);
+            label.style.left = `calc(${state.correctAnswer / 2 * blockTotalWidth}px - 1.5rem)`;
+            cont.appendChild(label);
+        }, state.secondNumber * 200 + 100);
+    }
+    function showVisual_Mode2(level) {
+        const visualArea = document.getElementById('visualArea'); visualArea.innerHTML = ''; visualArea.style.cssText = 'flex-direction: column; align-items: flex-start; gap: 0.6rem;';
+        const c1 = createTenCase(state.firstNumber, 'red', level);
+        const c2 = createTenCase(state.secondNumber, 'blue', level);
+        c2.wrapper.style.marginTop = '1.8rem';
+        visualArea.append(c1.wrapper, c2.wrapper);
+        if (level === 1) safeTimeout(() => animateDifference(c1.cells, c2.cells), 500);
+    }
+    function animateDifference(redCells, blueCells) {
+        const smallerCount = Math.min(state.firstNumber, state.secondNumber);
+        for(let i = 0; i < smallerCount; i++) { 
+            safeTimeout(() => { redCells[i].classList.add('crossed'); blueCells[i].classList.add('crossed'); }, i * 200); 
+        }
+        safeTimeout(() => {
+            for (let i = smallerCount; i < state.firstNumber; i++) redCells[i].classList.add('remaining', 'red');
+            const cont = redCells[0].closest('.visual-container'), label = document.createElement('div');
+            label.className = 'difference-label'; label.textContent = '↑ちがい';
+            const blockTotalWidth = 52 + (0.15 * 18 * 2);
+            label.style.left = `${smallerCount * blockTotalWidth}px`;
+            label.style.transform = 'translate(0.6em, -0.24em)';
+            cont.appendChild(label);
+        }, smallerCount * 200 + 100);
+    }
+    function showVisual_Mode4(level) {
+        const visualArea = document.getElementById('visualArea'); visualArea.innerHTML = ''; visualArea.style.cssText = 'flex-direction: column; align-items: center; gap: 1.2rem;';
+        const c1 = createTenCase(state.firstNumber, 'orange', level);
+        visualArea.appendChild(c1.wrapper);
+        if (level === 1) safeTimeout(() => animateDecomposition(c1.cells), 500);
+    }
+    function animateDecomposition(cells) {
+        const speed = 300;
+        for (let i = 0; i < state.secondNumber; i++) {
+            safeTimeout(() => { cells[9 - i].classList.add('crossed'); }, i * speed);
+        }
+        safeTimeout(() => { for (let i = 0; i < state.correctAnswer; i++) { cells[i].classList.add('remaining', 'orange'); } }, state.secondNumber * speed + 100);
+    }
+    function showVisual_Mode3(level) {
+        const visualArea = document.getElementById('visualArea'); visualArea.innerHTML = '';
+        visualArea.style.cssText = 'flex-direction: row; align-items: center; gap: 1.2rem;';
+        const cont = document.createElement('div'); cont.className = 'flex items-center justify-center w-full gap-4';
+        const mainTenBox = document.createElement('div'); mainTenBox.id = 'mainTenBox'; mainTenBox.className = 'ten-box';
+        const onesBox = document.createElement('div'); onesBox.id = 'onesBox'; onesBox.className = 'ten-box bg-transparent border-gray-400';
+        
+        const mainFrag = document.createDocumentFragment();
+        const onesFrag = document.createDocumentFragment();
+        for (let i = 0; i < 10; i++) { 
+            mainFrag.appendChild(createCell(true)); 
+            onesFrag.appendChild(createCell(false)); 
+        }
+        mainTenBox.appendChild(mainFrag);
+        onesBox.appendChild(onesFrag);
+        
+        for (let i = 0; i < state.firstNumber % 10; i++) { onesBox.children[i].classList.add('ones-block'); }
+        cont.append(mainTenBox, onesBox); visualArea.appendChild(cont);
+        if (level === 1) safeTimeout(() => animateBorrowing(mainTenBox, onesBox), 500);
+    }
+    function showVisual_Mode7(level) {
+        const visualArea = document.getElementById('visualArea'); visualArea.innerHTML = '';
+        visualArea.style.cssText = 'flex-direction: row; align-items: center; gap: 1.2rem;';
+        const cont = document.createElement('div'); cont.className = 'flex items-center justify-center w-full gap-4';
+        const mainTenBox = document.createElement('div'); mainTenBox.id = 'mainTenBox'; mainTenBox.className = 'ten-box';
+        const onesBox = document.createElement('div'); onesBox.id = 'onesBox'; onesBox.className = 'ten-box bg-transparent border-gray-400';
+        
+        const mainFrag = document.createDocumentFragment();
+        const onesFrag = document.createDocumentFragment();
+        for (let i = 0; i < 10; i++) { 
+            mainFrag.appendChild(createCell(true)); 
+            onesFrag.appendChild(createCell(false)); 
+        }
+        mainTenBox.appendChild(mainFrag);
+        onesBox.appendChild(onesFrag);
+        
+        const rightCount = state.firstNumber === 20 ? 10 : (state.firstNumber - 10);
+        for (let i = 0; i < rightCount; i++) { 
+            onesBox.children[i].classList.add('ones-block'); 
+        }
+        cont.append(mainTenBox, onesBox); visualArea.appendChild(cont);
+        
+        if (level === 1) {
+            safeTimeout(() => animateRemainingMode7(mainTenBox, onesBox, rightCount), 500);
+        } else if (level === 2) {
+            applyStaticCrossedMode7(mainTenBox, onesBox, rightCount);
+        }
+    }
+
+    function animateRemainingMode7(mainTenBox, onesBox, rightCount) {
+        const sub = state.secondNumber;
+        
+        if (sub === 20) {
+            for (let i = 0; i < 10; i++) {
+                safeTimeout(() => { mainTenBox.children[i].classList.add('ten-box-crossed'); }, i * 150);
+                safeTimeout(() => { onesBox.children[i].classList.add('ten-box-crossed'); }, (i + 10) * 150);
+            }
+        } else if (sub >= 10) {
+            for (let i = 0; i < 10; i++) {
+                safeTimeout(() => { mainTenBox.children[i].classList.add('ten-box-crossed'); }, i * 150);
+            }
+            const onesSub = sub % 10;
+            for (let i = 0; i < onesSub; i++) {
+                safeTimeout(() => { onesBox.children[rightCount - 1 - i].classList.add('ten-box-crossed'); }, (10 + i) * 150);
+            }
+        } else {
+            for (let i = 0; i < sub; i++) {
+                safeTimeout(() => { onesBox.children[rightCount - 1 - i].classList.add('ten-box-crossed'); }, i * 200);
+            }
+        }
+    }
+
+    function applyStaticCrossedMode7(mainTenBox, onesBox, rightCount) {
+        const sub = state.secondNumber;
+        if (sub === 20) {
+            for (let i = 0; i < 10; i++) {
+                mainTenBox.children[i].classList.add('ten-box-crossed');
+                onesBox.children[i].classList.add('ten-box-crossed');
+            }
+        } else if (sub >= 10) {
+            for (let i = 0; i < 10; i++) {
+                mainTenBox.children[i].classList.add('ten-box-crossed');
+            }
+            const onesSub = sub % 10;
+            for (let i = 0; i < onesSub; i++) {
+                onesBox.children[rightCount - 1 - i].classList.add('ten-box-crossed');
+            }
+        } else {
+            for (let i = 0; i < sub; i++) {
+                onesBox.children[rightCount - 1 - i].classList.add('ten-box-crossed');
+            }
+        }
+    }
+    function animateBorrowing(mainTenBox, onesBox) {
+        for (let i = 0; i < state.secondNumber; i++) {
+            safeTimeout(() => { mainTenBox.children[i].classList.add('ten-box-crossed'); }, i * 300);
+        }
+        safeTimeout(() => {
+            for (let i = state.secondNumber; i < 10; i++) {
+                const movingBlock = mainTenBox.children[i]; const newBlock = movingBlock.cloneNode(true);
+                newBlock.style.cssText = `position: absolute; z-index: 50; transition: transform 1s ease-in-out;`;
+                document.body.appendChild(newBlock); const rect1 = movingBlock.getBoundingClientRect(); newBlock.style.left = `${rect1.left}px`; newBlock.style.top = `${rect1.top}px`;
+                const destCell = onesBox.children[state.firstNumber % 10 + (i - state.secondNumber)];
+                const rect2 = destCell.getBoundingClientRect();
+                safeTimeout(() => { newBlock.style.transform = `translate(${rect2.left - rect1.left}px, ${rect2.top - rect1.top}px)`; }, 10);
+                movingBlock.style.opacity = '0';
+                safeTimeout(() => { newBlock.remove(); destCell.classList.add('ones-block'); }, 1010);
+            }
+        }, state.secondNumber * 300 + 100);
+    }
+    
+    function showVisual_Mode5(level) {
+        const visualArea = document.getElementById('visualArea');
+        visualArea.innerHTML = '';
+        visualArea.style.cssText = 'flex-direction: column; align-items: flex-start; gap: 0.6rem;';
+
+        const c1 = createTenCase(state.redNumber, 'red', level);
+        const c2 = createTenCase(state.blueNumber, 'blue', level);
+        
+        c2.wrapper.style.marginTop = '1.8rem';
+        visualArea.append(c1.wrapper, c2.wrapper);
+
+        if (level <= 2 || level === 7 || level === 8) { 
+            safeTimeout(() => animateComparison(c1.cells, c2.cells, level), 500);
+        }
+    }
+
+    function animateComparison(redCells, blueCells, level) {
+        const smallerCount = Math.min(state.redNumber, state.blueNumber);
+        
+        for(let i = 0; i < smallerCount; i++) { 
+            safeTimeout(() => { 
+                redCells[i].classList.add('crossed'); 
+                blueCells[i].classList.add('crossed'); 
+            }, i * 200); 
+        }
+
+        safeTimeout(() => {
+            const isRedLarger = state.redNumber > state.blueNumber;
+            const largerCells = isRedLarger ? redCells : blueCells;
+            const smallerCells = isRedLarger ? blueCells : redCells;
+            const highlightColor = isRedLarger ? 'red' : 'blue';
+            
+            for (let i = smallerCount; i < (isRedLarger ? state.redNumber : state.blueNumber); i++) {
+                largerCells[i].classList.add('remaining', highlightColor);
+            }
+
+            let targetWrapper;
+            let labelText;
+
+            if (level === 2) {
+                targetWrapper = smallerCells[0].closest('.visual-container');
+                labelText = '↑すくない';
+            } else {
+                targetWrapper = largerCells[0].closest('.visual-container');
+                labelText = '↑おおい';
+            }
+
+            const label = document.createElement('div');
+            label.className = 'difference-label';
+            label.textContent = labelText; 
+            
+            const blockTotalWidth = 52 + (0.15 * 18 * 2);
+            label.style.left = `${smallerCount * blockTotalWidth}px`;
+            label.style.transform = 'translate(0.6em, -0.24em)';
+            
+            targetWrapper.appendChild(label);
+
+        }, smallerCount * 200 + 100);
+    }
+
+    function showHint(isPermanent = false) {
+        const hintArea = document.getElementById('hintArea');
+        const ten = 10;
+        const ones = state.firstNumber % 10;
+        const fromTen = ten - state.secondNumber;
+        hintArea.innerHTML = `<div class="bg-yellow-100 border-l-4 border-yellow-500 text-yellow-800 p-3 rounded-md shadow-md" style="font-size: 110%;"><p class="font-bold mb-2">💡 ヒント</p><p>${state.firstNumber} を <span class="font-bold text-red-500">${ten}</span> と <span class="font-bold text-red-500">${ones}</span> に わけて かんがえよう！</p><p class="mt-2 leading-tight">${ten} - ${state.secondNumber} = <span class="font-bold">${fromTen}</span><br><span class="font-bold">${fromTen}</span> + ${ones} = ?</p></div>`;
+    }
+    function createHintButton() {
+        const hintArea = document.getElementById('hintArea');
+        const btn = document.createElement('button');
+        btn.textContent = '💡 ヒント';
+        btn.className = 'action-btn bg-yellow-400 text-yellow-800 hover:bg-yellow-500';
+        btn.onclick = () => { showHint(false); btn.disabled = true; };
+        hintArea.appendChild(btn);
+    }
+    function selectColor(color) {
+        state.selectedColor = color;
+        document.getElementById('colorRedBtn').classList.toggle('active', color === 'red');
+        document.getElementById('colorBlueBtn').classList.toggle('active', color === 'blue');
+        const input = document.getElementById('comparisonAnswerInput');
+        input.disabled = false; input.focus();
+        input.dispatchEvent(new Event('input'));
+    }
+
+    function checkAnswer(isTimeout = false) {
+        if (state.isAnswerChecked) return;
+        state.isAnswerChecked = true;
+        const input = getActiveInput();
+        const checkBtn = document.getElementById('checkBtn');
+        if(checkBtn) checkBtn.disabled = true;
+        stopTimer();
+
+        // タイムアウト音
+        if (isTimeout) {
+            AudioEngine.playTimeout();
+        }
+
+        let isCorrect = false;
+        let answerForFeedback = state.correctAnswer;
+        
+        if (!isTimeout) {
+            let currentProblemMode = state.currentMode;
+            if(state.isReviewMode) currentProblemMode = state.incorrectProblems[state.problemNumber-1].mode;
+            else if(state.currentMode === 6) currentProblemMode = state.championProblems[state.problemNumber-1].mode;
+
+            if (currentProblemMode === 5 && !state.selectedColor) {
+                const feedback = document.getElementById('feedbackMessage');
+                feedback.textContent = 'あか か あお を えらんでね';
+                feedback.className = 'feedback-message feedback-incorrect';
+                safeTimeout(() => { feedback.textContent = ''; state.isAnswerChecked = false; if(checkBtn) checkBtn.disabled = false; }, 2000);
+                return;
+            }
+            const val = input.value.replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0));
+            const userAnswer = parseInt(val, 10);
+            if (currentProblemMode === 5) {
+                let level = state.currentLevel;
+                if(state.isReviewMode) level = state.incorrectProblems[state.problemNumber-1].level;
+                else if(state.currentMode === 6) level = state.championProblems[state.problemNumber-1].level;
+
+                const isMoreQuestion = level % 2 !== 0;
+                const correctColor = state.redNumber > state.blueNumber ? 'red' : 'blue';
+                if (isMoreQuestion) { 
+                    isCorrect = userAnswer === state.correctAnswer && state.selectedColor === correctColor; 
+                    answerForFeedback = `${correctColor === 'red' ? 'あか' : 'あお'}が ${state.correctAnswer}こ おおい`;
+                } else { 
+                    const correctColorLess = state.redNumber < state.blueNumber ? 'red' : 'blue'; 
+                    isCorrect = userAnswer === state.correctAnswer && state.selectedColor === correctColorLess;
+                    answerForFeedback = `${correctColorLess === 'red' ? 'あか' : 'あお'}が ${state.correctAnswer}こ すくない`;
+                }
+            } else {
+                isCorrect = userAnswer === state.correctAnswer;
+            }
+        }
+        
+        const feedback = document.getElementById('feedbackMessage');
+        const feedbackOverlay = document.getElementById('feedbackOverlay');
+        const feedbackIconContainer = document.getElementById('feedbackIconContainer');
+        function showFeedbackAnimation(isCorrect) {
+            feedbackIconContainer.innerHTML = isCorrect ? SVG_CORRECT : SVG_INCORRECT;
+            feedbackOverlay.classList.remove('hidden');
+            safeTimeout(() => { feedbackOverlay.classList.add('hidden'); feedbackIconContainer.innerHTML = ''; }, 1500);
+        }
+
+        if (isCorrect) {
+            // ✅ 正解音を再生
+            AudioEngine.playCorrect();
+            feedback.textContent = 'せいかい！';
+            feedback.className = 'feedback-message feedback-correct';
+            if(!state.isReviewMode) state.score++;
+            // 🪙 コイン加算（復習モードも含む）
+            onCorrectAnswer();
+            showFeedbackAnimation(true);
+            safeTimeout(() => {
+                state.isAnswerChecked = false;
+                if (state.isReviewMode) {
+                    state.problemNumber++;
+                    if (state.problemNumber > state.incorrectProblems.length) {
+                        showCompletionScreen();
+                    } else {
+                        updateProgressBar();
+                        setupReviewProblem();
+                    }
+                } else {
+                    if (state.problemNumber >= (state.currentMode === 6 ? 20 : 10) ) {
+                        if (state.incorrectProblems.length > 0) {
+                            startReviewSession();
+                        } else {
+                            showCompletionScreen();
+                        }
+                    } else {
+                        setupProblem();
+                    }
+                }
+            }, 1500);
+        } else {
+            // ❌ 不正解音を再生（タイムアウト時はすでに再生済みなのでスキップ）
+            if (!isTimeout) AudioEngine.playIncorrect();
+            // 🪙 ストリークリセット
+            onIncorrectAnswer();
+            if (state.currentMode === 6) { 
+                feedback.textContent = `まちがい... こたえは ${answerForFeedback}`;
+                showFeedbackAnimation(false);
+                safeTimeout(() => {
+                      state.isAnswerChecked = false;
+                      if (state.problemNumber >= state.totalProblems) {
+                          showCompletionScreen();
+                      } else {
+                          setupProblem();
+                      }
+                }, 1500);
+            } else {
+                if (!state.isReviewMode && !state.isCurrentProblemMarked) {
+                    state.incorrectProblems.push(state.currentProblemSnapshot);
+                    state.isCurrentProblemMarked = true;
+                }
+                feedback.textContent = `ちがうよ もういちど やってみよう`;
+                showFeedbackAnimation(false);
+                safeTimeout(() => {
+                    state.isAnswerChecked = false;
+                    if (checkBtn) checkBtn.disabled = false;
+                    input.value = '';
+                    feedback.textContent = '';
+                    if(getActiveInput().id === 'comparisonAnswerInput') { selectColor(null); input.disabled = true; }
+                    else { input.focus(); }
+                }, 1500);
+            }
+            feedback.className = 'feedback-message feedback-incorrect';
+        }
+    }
+    function showCompletionScreen() {
+        stopTimer();
+        const totalQ   = state.currentMode === 6 ? 20 : 10;
+        const isPass   = state.score / totalQ >= 0.7;
+        const isPerfect = state.score === totalQ;
+
+        if (isPass && !state.isReviewMode) {
+             if(state.completedCourses[state.currentMode]) {
+                 state.completedCourses[state.currentMode][state.currentLevel - 1] = true;
+             }
+        }
+        showScreen('completionScreen');
+        const container = document.getElementById('completionScreen');
+        const settings = COURSE_SETTINGS[state.currentMode];
+        const isFinalLevel = state.currentLevel >= settings.levels;
+        let message = '';
+
+        // 🎵 クリア音の再生
+        if (state.currentMode === 6 && isPass && isPerfect) {
+            AudioEngine.playPerfect();
+        } else if (isPass) {
+            AudioEngine.playClear();
+        }
+
+        // 🪙 クリアボーナスコイン付与
+        if (!state.isReviewMode && isPass) {
+            if (state.currentMode === 6) {
+                onChampionClear(isPerfect);
+            } else {
+                onLevelClear(isPerfect);
+            }
+        }
+
+        // 🪙 獲得コイン数をメッセージに含めるヘルパー
+        const coinBonus = (() => {
+            if (state.isReviewMode) return '';
+            if (!isPass) return '';
+            if (state.currentMode === 6) return isPerfect ? '🪙 +30まい！' : '🪙 +20まい！';
+            return isPerfect ? '🪙 +10まい！' : '🪙 +5まい！';
+        })();
+        const coinBonusHTML = coinBonus
+            ? `<div style="display:inline-block;background:linear-gradient(135deg,#fef3c7,#fde68a);border:2px solid #fbbf24;border-radius:999px;padding:4px 18px;font-size:1.2rem;font-weight:800;color:#92400e;margin-top:0.5rem;">${coinBonus}</div><br>`
+            : '';
+
+        if (state.isReviewMode) {
+             message = `<h2 class="text-4xl font-bold mb-4">🎉 ふくしゅう おわり！ 🎉</h2><p class="text-2xl">よくがんばりました！</p>`;
+        } else if (state.currentMode === 6) {
+            if(isPass && isPerfect) {
+                 message = `<div class="text-center py-8"><div class="mb-6" style="font-size: 10rem; line-height: 1;">👑</div><h2 class="text-6xl font-bold text-orange-500" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.2);">おめでとう！！！</h2><p class="text-4xl font-bold mt-4 text-orange-400" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.2);">パーフェクトクリア！</p></div>`;
+            } else if (isPass) {
+                 message = `<h2 class="text-4xl font-bold mb-4">🎉マスターコース クリア！🎉</h2><p class="text-2xl">スコア: ${state.score} / ${totalQ}</p>`;
+            } else {
+                 message = `<h2 class="text-4xl font-bold mb-4">おしい！</h2><p class="text-2xl">スコア: ${state.score} / ${totalQ}</p><p class="text-xl mt-4">また ちょうせん してね！</p>`;
+            }
+        } else if (isPass && isFinalLevel) {
+            const courseName = settings.title;
+            message = `<h2 class="text-4xl font-bold mb-4">🎉『${courseName}』クリア！🎉</h2><p class="text-2xl mb-4">おめでとう！！</p>`;
+            message += `<button onclick="startChampionCourse()" class="champion-btn mt-6">マスターコースに<br>ちょうせん！</button>`;
+        } else if (isPass) {
+             message = `<h2 class="text-4xl font-bold mb-4">レベルクリア！</h2><p class="text-2xl">スコア: ${state.score} / ${totalQ}</p><button onclick="startCourse(${state.currentMode}, ${state.currentLevel + 1})" class="course-btn bg-blue-500 text-white mt-6">つぎのレベルへ</button>`;
+        } else {
+            message = `<h2 class="text-4xl font-bold mb-4">おしい！</h2><p class="text-2xl">スコア: ${state.score} / ${totalQ}</p><p class="text-xl mt-4">もういちど がんばろう！</p><button onclick="startCourse(${state.currentMode}, ${state.currentLevel})" class="course-btn bg-red-500 text-white mt-6">もういちど</button>`;
+        }
+        // コインボーナス表示を先頭に差し込む
+        message = coinBonusHTML + message;
+        message += `<br><button onclick="showTopScreen()" class="course-btn bg-gray-500 text-white mt-6 ml-4">トップにもどる</button>`;
+        container.innerHTML = message;
+        checkAllCoursesCompleted(); 
+    }
+    function checkAllCoursesCompleted() { 
+        const standardClear = [1, 2, 3, 4, 7].every(mode => state.completedCourses[mode][3] === true);
+        const mode5Clear = state.completedCourses[5][6] === true && state.completedCourses[5][7] === true;
+        const allClear = standardClear && mode5Clear;
+        document.getElementById('championModeContainer').classList.toggle('hidden', !allClear); 
+
+        localStorage.setItem('hikizanMasterData', JSON.stringify({
+            completedCourses: state.completedCourses
+        }));
+    }
+    
+    function createNumberPad() {
+        const numberPad = document.getElementById('numberPad');
+        const actionPad = document.getElementById('actionPad');
+        numberPad.innerHTML = ''; actionPad.innerHTML = '';
+        const numbers = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+        
+        const padFragment = document.createDocumentFragment();
+        numbers.forEach(label => {
+            const button = document.createElement('button');
+            button.className = 'num-btn number-key';
+            button.textContent = label;
+            button.dataset.action = 'input';
+            button.dataset.value = label;
+            button.addEventListener('click', handleNumberPadClick);
+            padFragment.appendChild(button);
+        });
+        numberPad.appendChild(padFragment);
+
+        const actionFragment = document.createDocumentFragment();
+        const deleteBtn = document.createElement('button');
+        deleteBtn.className = 'num-btn action-key delete-btn';
+        deleteBtn.textContent = '🔙';
+        deleteBtn.dataset.action = 'delete';
+        deleteBtn.addEventListener('click', handleNumberPadClick);
+        actionFragment.appendChild(deleteBtn);
+        
+        const enterBtn = document.createElement('button');
+        enterBtn.id = 'checkBtn';
+        enterBtn.className = 'num-btn action-key enter-btn';
+        enterBtn.textContent = '✔️';
+        enterBtn.dataset.action = 'enter';
+        enterBtn.addEventListener('click', () => checkAnswer(false));
+        actionFragment.appendChild(enterBtn);
+        
+        actionPad.appendChild(actionFragment);
+    }
+
+    function handleNumberPadClick(e) {
+        const action = e.currentTarget.dataset.action;
+        const value = e.currentTarget.dataset.value;
+        if (state.isAnswerChecked) return;
+        const input = getActiveInput();
+        if (!input || (input.disabled && action === 'input')) return;
+        if (action === 'input') {
+            // 数字ボタンのタップ音
+            AudioEngine.playClick();
+            if (input.value.length < 2) { input.value += value; }
+            input.dispatchEvent(new Event('input')); 
+        } else if (action === 'delete') {
+            input.value = '';
+        } else if (action === 'enter') {
+            checkAnswer(false);
+        }
+    }
+    function updateCourseButtons() {
+        document.querySelectorAll('.course-btn[data-mode]').forEach(btn => {
+            const mode = parseInt(btn.dataset.mode);
+            if (mode === 6) return;
+            let allClear = false;
+            if(mode === 5) {
+                allClear = state.completedCourses[5][6] === true && state.completedCourses[5][7] === true;
+            } else {
+                allClear = state.completedCourses[mode][3] === true;
+            }
+            
+            const existingMark = btn.querySelector('.completed-mark');
+            if (existingMark) existingMark.remove();
+
+            if (allClear) {
+                const mark = document.createElement('span');
+                mark.className = 'completed-mark';
+                mark.textContent = '💮';
+                btn.appendChild(mark);
+            }
+        });
+    }
+
+    function renderProgress() {
+        const container = document.getElementById('progress-container');
+        container.innerHTML = '';
+
+        const modes = [
+            { id: 1, title: 'のこりは いくつ', maxLevel: 4, theme: 'theme-mode-1' },
+            { id: 2, title: 'ちがいは いくつ', maxLevel: 4, theme: 'theme-mode-2' },
+            { id: 4, title: '１０の ぶんかい', maxLevel: 4, theme: 'theme-mode-4' },
+            { id: 7, title: '大きい数のひき算', maxLevel: 4, theme: 'theme-mode-7' },
+            { id: 3, title: 'くりさがり', maxLevel: 5, theme: 'theme-mode-3' },
+            { id: 5, title: 'どちらが おおい？', maxLevel: 8, theme: 'theme-mode-5' },
+            { id: 6, title: '🏆 マスターコース', maxLevel: 1, theme: 'theme-mode-6' }
+        ];
+
+        const containerFragment = document.createDocumentFragment();
+
+        modes.forEach(modeData => {
+            const section = document.createElement('div');
+            section.className = `progress-section ${modeData.theme}`;
+
+            const header = document.createElement('div');
+            header.className = 'progress-section-header';
+            header.textContent = modeData.title;
+            section.appendChild(header);
+
+            const table = document.createElement('table');
+            table.className = 'progress-table';
+
+            const tbody = document.createElement('tbody');
+
+            for (let i = 1; i <= modeData.maxLevel; i++) {
+                const tr = document.createElement('tr');
+                
+                const th = document.createElement('td');
+                th.className = 'progress-td progress-row-header';
+                if (modeData.id === 6) {
+                    th.textContent = '全20問';
+                } else {
+                    th.textContent = `レベル ${i}`;
+                }
+                tr.appendChild(th);
+
+                const td = document.createElement('td');
+                td.className = 'progress-td';
+
+                const isCleared = state.completedCourses[modeData.id] && state.completedCourses[modeData.id][i - 1];
+
+                if (isCleared) {
+                    td.innerHTML = '<span class="mark-flower">💮</span>';
+                } else {
+                    td.classList.add('clickable-cell');
+                    td.innerHTML = '<span class="cell-hint">Go!</span>';
+                    td.onclick = () => {
+                        if (modeData.id === 6) startChampionCourse();
+                        else startCourse(modeData.id, i);
+                    };
+                }
+                tr.appendChild(td);
+                tbody.appendChild(tr);
+            }
+            table.appendChild(tbody);
+            section.appendChild(table);
+            containerFragment.appendChild(section);
+        });
+        container.appendChild(containerFragment);
+    }
+</script>
+</body>
+</html>
